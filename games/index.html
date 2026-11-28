@@ -144,6 +144,8 @@
   .dk-title { position:absolute; left:0; right:0; top:5%; text-align:center; font-family:"UnifrakturCook", "Young Serif", Georgia, serif; font-weight:700;
     font-size:clamp(1.5rem, 3.2vw, 2.2rem); line-height:1; white-space:nowrap; color:#f5c542; text-shadow:2px 2px 0 #7a1f1a, 0 0 14px rgba(0,0,0,.35); pointer-events:none; }
 .tte-title { position:absolute; left:0; right:0; top:6%; text-align:center; font-family:"Young Serif", Georgia, serif; font-size:clamp(1.6rem, 3.4vw, 2.3rem); line-height:1; color:#FFF6EA; text-shadow:0 2px 0 #7a4a1a, 0 0 14px rgba(0,0,0,.3); pointer-events:none; font-weight:400; }
+  .sn-title { position:absolute; left:50%; top:6%; transform:translateX(-50%); white-space:nowrap; font-family:"Atkinson Hyperlegible", system-ui, sans-serif; font-weight:700; font-size:clamp(1.3rem, 2.4vw, 1.8rem); line-height:1; padding:7px 14px; border-radius:14px; background:#101626; box-shadow:0 6px 16px -6px rgba(0,0,0,.6); pointer-events:none; }
+  .sn-title i { font-style:normal; color:#2ed573; } .sn-title em { font-style:normal; color:#ffa502; }
   .tte-title small { display:block; font-size:.5em; letter-spacing:.06em; margin-bottom:4px; }
   h3.dk, figcaption .dk { font-family:"UnifrakturCook", "Young Serif", Georgia, serif; font-weight:700; font-size:1.7rem; letter-spacing:.5px; }
   figcaption .dk { font-size:1.3rem; }
@@ -179,6 +181,13 @@
     <section aria-label="George's games">
       <div class="shelf">
         <article class="cart">
+          <a class="screen play" href="/games/sector-nations/"><b class="sn-title"><i>Sector</i> <em>Nations</em></b><img src="/games/sector-nations.jpg" alt="Sector Nations: a busy city seen from above, with colorful neighborhoods, roads, and little cars driving between houses and companies" width="1200" height="900"><span>&#9654; Play</span></a>
+          <h3>Sector Nations</h3>
+          <p class="made"><span class="stamp">MADE NOV 2026</span> <span class="plays" id="sn-plays" hidden></span></p>
+          <p>Drive around a busy city and build a business empire before the year runs out. Build companies, houses and hotels, collect your money on payday, and buy pieces of whole sectors like Cars, Food, Banks and the Airport. Buy ALL of one and it becomes your 👑 <b>Sector Nation</b>: you collect double, nobody else can build there, and everyone has to pay you. But watch out for Richie! Tough business choices, city events, hotels you have to stay at overnight, and an Expansion mode with a giant city. Pick Easy, Normal or Hard.</p>
+          <p><b>How to play:</b> tap or click the map to drive, then use the buttons to build and buy. Tap 🗺️ to see the whole city. Works on phones and tablets too.</p>
+        </article>
+        <article class="cart">
           <a class="screen play" href="/games/monster-island/"><img src="/games/monster-island.jpg" alt="Monster Island title screen with five islands in a blue sea" width="1145" height="1061"><span>&#9654; Play</span></a>
           <h3>Monster Island</h3>
           <p class="made"><span class="stamp">MADE NOV 2026</span> <span class="plays" id="mi-plays" hidden></span></p>
@@ -209,6 +218,7 @@
     </div>
   </footer>
 <script>
+fetch('https://georgekling.goatcounter.com/counter/'+encodeURIComponent('/games/sector-nations/play')+'.json').then(r=>r.ok?r.json():null).then(d=>{const el=document.getElementById('sn-plays');if(!d||!d.count||!el)return;el.textContent=d.count==1?'Played once':'Played '+d.count+' times';el.hidden=false}).catch(()=>{});
 fetch('https://georgekling.goatcounter.com/counter/'+encodeURIComponent('/games/monster-island/play')+'.json').then(r=>r.ok?r.json():null).then(d=>{const el=document.getElementById('mi-plays');if(!d||!d.count||!el)return;el.textContent=d.count==1?'Played once':'Played '+d.count+' times';el.hidden=false}).catch(()=>{});
 fetch('https://georgekling.goatcounter.com/counter/'+encodeURIComponent('/games/through-the-eyes/play')+'.json').then(r=>r.ok?r.json():null).then(d=>{const el=document.getElementById('tte-plays');if(!d||!d.count||!el)return;el.textContent=d.count==1?'Played once':'Played '+d.count+' times';el.hidden=false}).catch(()=>{});
 fetch('https://georgekling.goatcounter.com/counter/'+encodeURIComponent('/games/dragon-kingdom/play')+'.json').then(r=>r.ok?r.json():null).then(d=>{const el=document.getElementById('dk-plays');if(!d||!d.count||!el)return;el.textContent=d.count==1?'Played once':'Played '+d.count+' times';el.hidden=false}).catch(()=>{});
