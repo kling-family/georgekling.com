@@ -230,6 +230,8 @@
   .plate img.photo { display: block; width: 100%; height: auto; object-fit: cover; padding: 0; }
 
   /* Dragon Kingdom: knightly blackletter title over its cover art */
+  .sn-title { position:absolute; left:50%; top:6%; transform:translateX(-50%); white-space:nowrap; font-family:"Atkinson Hyperlegible", system-ui, sans-serif; font-weight:700; font-size:clamp(1.3rem, 2.4vw, 1.8rem); line-height:1; padding:7px 14px; border-radius:14px; background:#101626; box-shadow:0 6px 16px -6px rgba(0,0,0,.6); pointer-events:none; }
+  .sn-title i { font-style:normal; color:#2ed573; } .sn-title em { font-style:normal; color:#ffa502; }
   .dk-title { position:absolute; left:0; right:0; top:5%; text-align:center; font-family:"UnifrakturCook", "Young Serif", Georgia, serif; font-weight:700;
     font-size:clamp(1.5rem, 3.2vw, 2.2rem); line-height:1; white-space:nowrap; color:#f5c542; text-shadow:2px 2px 0 #7a1f1a, 0 0 14px rgba(0,0,0,.35); pointer-events:none; }
   h3.dk, figcaption .dk { font-family:"UnifrakturCook", "Young Serif", Georgia, serif; font-weight:700; font-size:1.7rem; letter-spacing:.5px; }
@@ -376,6 +378,10 @@
         </div>
       </div>
       <div class="grid">
+        <figure>
+          <a class="screen play" href="games/sector-nations/"><b class="sn-title"><i>Sector</i> <em>Nations</em></b><img src="games/sector-nations.jpg" alt="Sector Nations: a busy city seen from above, with colorful neighborhoods, roads, and little cars driving between houses and companies" width="1200" height="900" loading="lazy"><span>&#9654; Play Sector Nations</span></a>
+          <figcaption>Sector Nations <span>build a business empire and beat Richie</span></figcaption>
+        </figure>
         <figure>
           <a class="screen play" href="games/monster-island/"><img src="games/monster-island.jpg" alt="Monster Island title screen with five islands in a blue sea" width="1145" height="1061" loading="lazy"><span>&#9654; Play Monster Island</span></a>
           <figcaption>Monster Island <span>catch monsters, battle trainers, explore seven islands</span></figcaption>
