@@ -1030,7 +1030,7 @@ const cape = new THREE.Group(); cape.position.set(-0.17,1.47,0); cape.scale.set(
   mesh(new THREE.SphereGeometry(0.035,10,8), gold, 0.1,0.02,0.15, cape); mesh(new THREE.SphereGeometry(0.035,10,8), gold, 0.1,0.02,-0.15, cape); }
 // sword arm (right side = -z when facing +x)
 const tpArm = new THREE.Group(); tpArm.position.set(0.0,1.43,-0.23); knight.add(tpArm);
-{ const tA = new THREE.Group(); tA.rotation.y = Math.PI/2; tpArm.add(tA); const A = humanArm({upper:steel, fore:steelDk, hand:leather}, 1, tA); A.elbow.rotation.x = -0.35; }
+{ const tA = new THREE.Group(); tA.rotation.y = Math.PI/2; tpArm.add(tA); const A = humanArm({upper:steel, fore:steelDk, hand:leather}, 1, tA); A.elbow.rotation.x = -0.35; tpArm.userData.parts = A; }
 function swordModel(){
   const s = new THREE.Group();
   const blade = mesh(new THREE.BoxGeometry(0.06,1.15,0.16), M(0xe6edf3,{metalness:.35,roughness:.2,emissive:0x333333,flatShading:false}), 0,0.88,0, s);
@@ -1068,6 +1068,58 @@ mesh(new THREE.CylinderGeometry(0.05,0.05,1.1), M(0x6b4a24), 0,0.3,0, fpAxe);
   const ag = new THREE.ExtrudeGeometry(ax, {depth:0.03, bevelEnabled:true, bevelThickness:0.015, bevelSize:0.012, bevelSegments:3, curveSegments:16});
   ag.translate(0,0,-0.015); ag.rotateY(-Math.PI/2);
   mesh(ag, M(0xb8c0c8, {metalness:.35, roughness:.35}), 0,0.75,0.15, fpAxe); }
+// ---- using items: the knight lifts a potion to drink it, or takes bites of a carrot or pumpkin pie ----
+// tpHeld is in the knight's hand (seen from outside), fpHeld is in front of your eyes in Knight's eyes view.
+const tpHeld = new THREE.Group(); knight.add(tpHeld); tpHeld.visible = false;
+const fpHeld = new THREE.Group(); camera.add(fpHeld); fpHeld.visible = false;
+const heldModels = {tp:{}, fp:{}};
+function heldModel(which, kind){
+  const box = heldModels[which];
+  if(!box[kind]){ const holder = new THREE.Group(); (which==='tp' ? tpHeld : fpHeld).add(holder); itemModel(kind, holder);
+    holder.scale.setScalar(isFood(kind) ? (kind==='pie' ? 0.42 : 0.5) : 0.32);
+    holder.traverse(o=>{ if(o.isMesh){ o.castShadow = false; if(which==='fp'){ o.renderOrder = 10; } } });
+    box[kind] = holder; }
+  return box[kind];
+}
+const USE_TIME = 1.5;
+var UA = {x:0.7, z:1.4, e:-1.8, up:0.1};   // how far the arm comes forward and in, how much the elbow bends
+function startUse(kind){ S.use = {kind, t:0}; }
+// 0 to 1: lifting it up, then drinking or eating, then lowering the hand
+function usePose(u){ const t = u.t/USE_TIME, up = Math.min(1, t/0.22), down = t > 0.82 ? Math.min(1, (t-0.82)/0.18) : 0;
+  const lift = (1-Math.cos(Math.PI*up))/2 * (1 - (1-Math.cos(Math.PI*down))/2);
+  const mid = Math.max(0, Math.min(1, (t-0.22)/0.6));          // how far through the drinking or eating
+  return {t, lift, mid}; }
+function animateUse(dt, fp){
+  const u = S.use;
+  [tpHeld, fpHeld].forEach(g=>{ g.visible = false; g.children.forEach(c=>c.visible = false); });
+  if(!u){ if(tpArm.userData.parts) tpArm.userData.parts.elbow.rotation.x = -0.35; return false; }
+  u.t += dt; if(u.t >= USE_TIME || S.swing > 0){ S.use = null; return false; }
+  const {lift, mid} = usePose(u), food = isFood(u.kind);
+  // food gets smaller with each of three bites; a potion tips back as you drink it
+  const bites = food ? Math.min(3, Math.floor(mid*3.2)) : 0, left = 1 - bites/3;
+  if(food && bites > (u.bites||0)){ u.bites = bites; if(!fp){ const P = new THREE.Vector3(); tpHeld.getWorldPosition(P); spawnChips(P.x, P.y, P.z, u.kind==='pie' ? 0xe8862a : 0xf28c28, 5, 0.05); } }
+  if(!food && mid > 0.95 && !u.done){ u.done = true; if(!fp){ const P = new THREE.Vector3(); tpHeld.getWorldPosition(P); spawnChips(P.x, P.y + 0.1, P.z, POTION[u.kind].ring, 6, 0.07); } }
+  const tip = food ? 0 : Math.sin(Math.min(1, mid*1.4)*Math.PI*0.5) * (1 - Math.max(0, (mid-0.85)/0.15));
+  const nib = food ? Math.sin(mid*3.2*Math.PI*2)*0.04 : 0;     // a little push toward the mouth on each bite
+  if(fp){
+    const m = heldModel('fp', u.kind); m.visible = true; fpHeld.visible = true; m.scale.setScalar((food ? (u.kind==='pie' ? 0.42 : 0.5) : 0.32) * (food ? Math.max(0.001, left) : 1));
+    fpHeld.position.set(0.1 - 0.1*lift, -0.95 + 0.78*lift, -0.85 + 0.2*lift + nib);
+    fpHeld.rotation.set(u.kind==='carrot' ? -1.0*lift : food ? 0.5*lift : -1.9*tip + 0.15, 0, food ? 0 : 0.25*lift);   // the carrot's tip turns toward your mouth
+  } else {
+    const m = heldModel('tp', u.kind); m.visible = true; tpHeld.visible = true; m.scale.setScalar((food ? (u.kind==='pie' ? 0.42 : 0.5) : 0.32) * (food ? Math.max(0.001, left) : 1));
+    // from the right hip up to just in front of the mouth (the knight faces +x, his right side is -z)
+    // the arm comes forward and the elbow bends so the hand comes up to his mouth, and the item stays in his hand
+    const A = tpArm.userData.parts;
+    tpArm.rotation.set(UA.x*lift, 0, UA.z*lift);
+    A.elbow.rotation.x = -0.35 + UA.e*lift - (food ? nib*3 : 0);
+    knight.updateMatrixWorld(true);
+    const H = new THREE.Vector3(); A.hand.getWorldPosition ? A.hand.getWorldPosition(H) : A.wrist.getWorldPosition(H);
+    knight.worldToLocal(H);
+    tpHeld.position.copy(H); tpHeld.position.y += UA.up;
+    tpHeld.rotation.set(0, 0, food ? 0 : 1.7*tip);
+  }
+  return true;
+}
 // Knight's eyes: size the sword and shield from the screen's WIDTH and stand them up from the bottom edge,
 // so they look the same on a wide phone, an iPad and a computer (big shield on the left, tall sword on the right).
 var FP = {};
@@ -1232,9 +1284,9 @@ function spawnMud(pos, dir){
   mudBalls.push({m, vel:dir.multiplyScalar(14), life:3});
 }
 const chips = [];
-function spawnChips(x,y,z,color,n=8){
+function spawnChips(x,y,z,color,n=8,size=0.15){
   for(let i=0;i<n;i++){
-    const m = mesh(new THREE.BoxGeometry(0.15,0.15,0.15), M(color), x,y,z);
+    const m = mesh(new THREE.BoxGeometry(size,size,size), M(color), x,y,z);
     chips.push({m, vel:new THREE.Vector3((Math.random()-.5)*6, 3+Math.random()*4, (Math.random()-.5)*6), life:0.9});
   }
 }
@@ -3584,15 +3636,15 @@ function chopAct(){
   }
 }
 const BOOST_TIME = 20;
-function speedAct(){ if(paused || !(S.potSpeed>0) || S.speedT>0) return; S.potSpeed--; S.speedT = BOOST_TIME; spawnChips(S.x, groundH(S.x,S.z)+1.5, S.z, 0xffd23a, 12); updateHud(); }
-function strengthAct(){ if(paused || !(S.potStr>0) || S.strT>0) return; S.potStr--; S.strT = BOOST_TIME; spawnChips(S.x, groundH(S.x,S.z)+1.5, S.z, 0xe0402a, 12); updateHud(); }
+function speedAct(){ if(paused || !(S.potSpeed>0) || S.speedT>0) return; S.potSpeed--; S.speedT = BOOST_TIME; spawnChips(S.x, groundH(S.x,S.z)+1.5, S.z, 0xffd23a, 12); startUse('speed'); updateHud(); }
+function strengthAct(){ if(paused || !(S.potStr>0) || S.strT>0) return; S.potStr--; S.strT = BOOST_TIME; spawnChips(S.x, groundH(S.x,S.z)+1.5, S.z, 0xe0402a, 12); startUse('strength'); updateHud(); }
 const FOOD_TIME = 90;
-function carrotAct(){ if(paused || !(S.carrot>0) || S.carrotT>0) return; S.carrot--; S.carrotT = FOOD_TIME; spawnChips(S.x, groundH(S.x,S.z)+1.5, S.z, 0xf28c28, 8); updateHud(); }
-function pieAct(){ if(paused || !(S.pie>0) || S.pieT>0) return; S.pie--; S.pieT = FOOD_TIME; spawnChips(S.x, groundH(S.x,S.z)+1.5, S.z, 0xe8862a, 8); updateHud(); }
+function carrotAct(){ if(paused || !(S.carrot>0) || S.carrotT>0) return; S.carrot--; S.carrotT = FOOD_TIME; spawnChips(S.x, groundH(S.x,S.z)+1.5, S.z, 0xf28c28, 8); startUse('carrot'); updateHud(); }
+function pieAct(){ if(paused || !(S.pie>0) || S.pieT>0) return; S.pie--; S.pieT = FOOD_TIME; spawnChips(S.x, groundH(S.x,S.z)+1.5, S.z, 0xe8862a, 8); startUse('pie'); updateHud(); }
 const dmgMul = () => (S.strT>0 ? 2 : 1) * (S.pieT>0 ? 1.3 : 1);
 function potionAct(){
   if(paused || S.pot<1) return;
-  S.pot--; S.hp = Math.min(S.maxHp, S.hp+15); S.poison=0; updateHud();
+  S.pot--; S.hp = Math.min(S.maxHp, S.hp+15); S.poison=0; startUse('potion'); updateHud();
   flashFx('poisonfx',0); spawnChips(S.x,1.5,S.z,0x45e0b0,8);
 }
 function swingStart(){
@@ -4047,6 +4099,8 @@ function animate(dt){
     const ch = S.chop>0 ? S.chop/0.4 : 0;
     fpAxe.rotation.set(-0.3 - Math.sin(ch*Math.PI)*1.3, 0, -0.3);
     fpShield.position.set(S.blocking ? FP.shX*0.25 : FP.shX, S.blocking ? FP.shY + 0.3 : FP.shY, S.blocking ? -0.8 : FP.shZ);
+    // drinking or eating: the sword (or axe) is put away for a moment while the item is in that hand
+    if(animateUse(dt, fp)){ tpSword.visible = false; fpSword.visible = false; fpAxe.visible = false; }
     // camera
     if(fp){
       camPos.set(S.x, gy+1.75, S.z);
@@ -6516,7 +6570,7 @@ showWalk();
 $('mapBtn').onclick = ()=>{ if(!paused) openMap(); };
 $('mapClose').onclick = closeMap;
 // test hook
-window.__dk = { get P6(){return P6;}, buildAct, get P5(){return P5;}, wild:()=>sqWildList(), openMap, travelTo, sqFireHit, get sq(){return sq();}, sqGargLeft, sqGargCheck,  sailToPart4, boltAct, get P4(){return P4;}, canStand4:(x,z)=>canStand4(x,z), kit:{THREE, scene, camera, renderer, buildDragon, beaModel, sorcererModel, VILLAGERS, shieldModel, swordModel, M, mesh, L1root, L2root, L3root, knight, marker, sun, hemi, sea}, carrotAct, pieAct, p3WallBetween:(a,b,c,d)=>p3WallBetween(a,b,c,d), speedAct, strengthAct, potionAct, step:(n)=>{ for(let i=0;i<n;i++){ if(!paused) update(0.05); time+=0.05; animate(0.05); } }, sailToPart3, get P3(){return P3;}, canStand3:(x,z)=>canStand3(x,z), sailToPart2, get P2(){return P2;}, canStand2: (x,z)=>canStand2(x,z), heightAt2, VILLAGE, PLOTS, CAMPS, canStand, heightAt, saveNow, readSave, dragon, trees, get paused(){return paused;}, get S(){return S;}, get D(){return D;}, useAct, buildAct, chopAct, swordAct, potionAct, setCam, next };
+window.__dk = { UA, get P6(){return P6;}, buildAct, get P5(){return P5;}, wild:()=>sqWildList(), openMap, travelTo, sqFireHit, get sq(){return sq();}, sqGargLeft, sqGargCheck,  sailToPart4, boltAct, get P4(){return P4;}, canStand4:(x,z)=>canStand4(x,z), kit:{THREE, scene, camera, renderer, buildDragon, beaModel, sorcererModel, VILLAGERS, shieldModel, swordModel, M, mesh, L1root, L2root, L3root, knight, marker, sun, hemi, sea}, carrotAct, pieAct, p3WallBetween:(a,b,c,d)=>p3WallBetween(a,b,c,d), speedAct, strengthAct, potionAct, step:(n)=>{ for(let i=0;i<n;i++){ if(!paused) update(0.05); time+=0.05; animate(0.05); } }, sailToPart3, get P3(){return P3;}, canStand3:(x,z)=>canStand3(x,z), sailToPart2, get P2(){return P2;}, canStand2: (x,z)=>canStand2(x,z), heightAt2, VILLAGE, PLOTS, CAMPS, canStand, heightAt, saveNow, readSave, dragon, trees, get paused(){return paused;}, get S(){return S;}, get D(){return D;}, useAct, buildAct, chopAct, swordAct, potionAct, setCam, next };
 })();
 </script>
 </body>
