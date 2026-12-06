@@ -35,8 +35,7 @@
   #bossbar{height:16px;background:#200;border:2px solid #000;border-radius:8px;overflow:hidden;margin-top:3px}
   #bossfill{height:100%;background:linear-gradient(#ff6b5a,#b3241b);transition:width .2s}
   #status{position:absolute;top:150px;left:50%;transform:translateX(-50%);font-size:17px;font-weight:700;text-shadow:0 2px 3px #000;color:#b8f08c;text-align:center}
-  #mapBtn{position:absolute;top:calc(38% - 52px);right:8px;font-size:16px;padding:7px 12px;background:#3b52c4;color:#fff6e3;box-shadow:0 3px 0 #26307a}
-  body.touch #mapBtn{top:auto;bottom:332px}
+  #cams #mapBtn{position:absolute;bottom:100%;right:0;margin-bottom:8px;white-space:nowrap;font-size:16px;padding:7px 12px;background:#3b52c4;color:#fff6e3;box-shadow:0 3px 0 #26307a}   /* sits on top of the camera buttons, so it never hides behind them */
   #speedBtn{position:absolute;top:calc(38% + 122px);right:8px;font-size:14px;padding:6px 10px;background:#8a6a2a;color:#fff6e3;box-shadow:0 3px 0 #5a4418}
   body.touch #speedBtn{top:auto;bottom:205px}
   #mapScreen .card{max-width:520px}
@@ -130,9 +129,9 @@
   </div>
   <div id="boss" class="hidden"><span id="bossName">🐉 Swamp Dragon</span><div id="bossbar"><div id="bossfill"></div></div></div>
   <div id="status"></div>
-  <button id="mapBtn" class="hidden">🗺️ Map</button>
   <button id="speedBtn">Walk: 🏃 Sprint</button>
   <div id="cams">
+    <button id="mapBtn" class="hidden">🗺️ Map</button>
     <button id="camFP">👁️ Knight's eyes</button>
     <button id="camTP" class="on">🎥 Over shoulder</button>
     <button id="camFar">🔭 See me: back</button>
