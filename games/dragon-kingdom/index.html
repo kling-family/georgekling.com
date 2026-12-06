@@ -1119,6 +1119,64 @@ function animateUse(dt, fp){
   }
   return true;
 }
+// 🏹 Shooting the bow: lift it, pull the string back to the cheek, let go (the arrow flies), then lower it.
+// The bow's own frame: +x points at the target, +y is up, the grip is at the middle.
+function bowModel(parent){
+  const g = new THREE.Group(); parent.add(g);
+  const wood = M(0x7a4f24, {roughness:.7}), wrap = M(0x3a2414);
+  const top = new THREE.Vector3(-0.16, 0.56, 0), bot = new THREE.Vector3(-0.16, -0.56, 0);
+  mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(top, new THREE.Vector3(0.26, 0, 0), bot), 24, 0.024, 6), wood, 0, 0, 0, g);
+  mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.14, 8), wrap, 0.05, 0, 0, g);                        // leather grip
+  const strMat = M(0xf3ead8), seg = () => mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 4), strMat, 0, 0, 0, g);
+  const arrow = new THREE.Group(); g.add(arrow);
+  mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 5), M(0x8b5a2b), 0, 0, 0, arrow).rotation.z = -Math.PI/2;
+  mesh(new THREE.ConeGeometry(0.03, 0.1, 6), M(0xc8c8d0), 0.48, 0, 0, arrow).rotation.z = -Math.PI/2;
+  mesh(new THREE.BoxGeometry(0.14, 0.06, 0.006), M(0xd7382f), -0.38, 0.03, 0, arrow);
+  mesh(new THREE.BoxGeometry(0.14, 0.06, 0.006), M(0xd7382f), -0.38, -0.03, 0, arrow);
+  g.userData = {top, bot, s1:seg(), s2:seg(), arrow};
+  g.traverse(o=>{ if(o.isMesh) o.castShadow = false; });
+  g.visible = false; return g;
+}
+const _segA = new THREE.Vector3(), _segUp = new THREE.Vector3(0,1,0);
+function setSeg(m, a, b){ _segA.subVectors(b, a); m.position.copy(a).addScaledVector(_segA, 0.5); m.scale.set(1, _segA.length(), 1); m.quaternion.setFromUnitVectors(_segUp, _segA.normalize()); }
+function drawBow(g, pull, arrowOn){        // pull: 0 = string resting, 1 = pulled all the way back
+  const d = g.userData, nock = new THREE.Vector3(-0.16 - 0.42*pull, 0, 0);
+  setSeg(d.s1, d.top, nock); setSeg(d.s2, nock, d.bot);
+  d.arrow.visible = arrowOn; d.arrow.position.set(nock.x + 0.45, 0, 0.02);
+}
+const tpBow = bowModel(knight);
+const fpBow = bowModel(camera); fpBow.traverse(o=>{ if(o.isMesh) o.renderOrder = 10; });
+const SHOOT = {time:0.5, release:0.22};
+function shootPose(t){
+  const up = Math.min(1, t/0.08), down = t > 0.38 ? Math.min(1, (t-0.38)/0.12) : 0;
+  const lift = up*(1-down)*(2-up*(1-down)) ;                                     // eased in and out
+  const pull = t < 0.06 ? 0 : t < SHOOT.release ? (t-0.06)/(SHOOT.release-0.06) : 0;  // draws back, then snaps forward
+  const kick = t >= SHOOT.release && t < SHOOT.release + 0.1 ? Math.sin((t-SHOOT.release)/0.1*Math.PI) : 0;  // the bow jumps a little when the arrow goes
+  return {lift: Math.max(0, Math.min(1, lift)), pull, kick, arrowOn: t < SHOOT.release};
+}
+function animateBow(fp){
+  tpBow.visible = false; fpBow.visible = false;
+  const sh = S.shoot; if(!sh) return false;
+  const {lift, pull, kick, arrowOn} = shootPose(sh.t);
+  if(fp){
+    fpBow.visible = true; drawBow(fpBow, pull, arrowOn);
+    // held out in front, pointing where you look (the bow's +x turns to face forward, -z)
+    fpBow.position.set(-0.08 + 0.02*kick, -0.75 + 0.6*lift, -0.85 - 0.04*kick);
+    fpBow.rotation.set(0, Math.PI/2 - 0.6, -0.3);   // turned a little so you can see the curve of the bow
+    fpBow.scale.setScalar(0.9);
+  } else {
+    // the right arm comes up so the hand is at his cheek; the bow is held out an arm's length in front
+    const A = tpArm.userData.parts;
+    tpArm.rotation.set(0.7*lift, 0, 1.45*lift);
+    A.elbow.rotation.x = -0.35 - 1.5*lift*(0.55 + 0.45*pull);
+    knight.updateMatrixWorld(true);
+    const H = new THREE.Vector3(); A.wrist.getWorldPosition(H); knight.worldToLocal(H);
+    tpBow.visible = true; drawBow(tpBow, pull, arrowOn);
+    tpBow.position.set(H.x + 0.16 + 0.42*pull + 0.06*kick, H.y + 0.02, H.z);
+    tpBow.rotation.set(0.4, 0.55, 0);   // tilted and turned a little, so you can see the bow from the front and from behind
+  }
+  return true;
+}
 // Knight's eyes: size the sword and shield from the screen's WIDTH and stand them up from the bottom edge,
 // so they look the same on a wide phone, an iPad and a computer (big shield on the left, tall sword on the right).
 var FP = {};
@@ -4100,6 +4158,7 @@ function animate(dt){
     fpShield.position.set(S.blocking ? FP.shX*0.25 : FP.shX, S.blocking ? FP.shY + 0.3 : FP.shY, S.blocking ? -0.8 : FP.shZ);
     // drinking or eating: the sword (or axe) is put away for a moment while the item is in that hand
     if(animateUse(dt, fp)){ tpSword.visible = false; fpSword.visible = false; fpAxe.visible = false; }
+    if(animateBow(fp)){ tpSword.visible = false; fpSword.visible = false; fpAxe.visible = false; fpShield.visible = false; }
     // camera
     if(fp){
       camPos.set(S.x, gy+1.75, S.z);
@@ -4950,7 +5009,9 @@ function bowAct(){
   if(paused || !S.bow || !running) return;
   if(_bowCd > 0) return;
   if((S.arrows||0) < 1){ $('status').textContent = '🏹 Out of arrows! Tom the Blacksmith on the Big Island can make you more.'; return; }
-  S.arrows--; _bowCd = 0.45; updateHud();
+  S.arrows--; _bowCd = SHOOT.time; S.use = null; S.shoot = {t:0, fired:false}; updateHud();   // the arrow flies once the string is pulled back
+}
+function fireArrow(){
   let tgt = null, bs = 1e9;
   sqFoes().forEach(o=>{ const d = dist(o.x,o.z); if(d > 32) return; const da = Math.abs(angDiff(Math.atan2(o.z-S.z, o.x-S.x), S.yaw)); if(da > 0.5) return; const sc = d + da*20; if(sc < bs){ bs = sc; tgt = o; } });
   const from = new THREE.Vector3(S.x+Math.cos(S.yaw)*0.7, groundH(S.x,S.z)+1.4, S.z+Math.sin(S.yaw)*0.7);
@@ -4965,6 +5026,7 @@ function bowAct(){
 }
 function sqArrowTick(dt){
   _bowCd = Math.max(0, _bowCd - dt);
+  if(S.shoot){ S.shoot.t += dt; if(!S.shoot.fired && S.shoot.t >= SHOOT.release){ S.shoot.fired = true; fireArrow(); } if(S.shoot.t >= SHOOT.time) S.shoot = null; }
   if(!_sqArrows.length) return;
   const foes = sqFoes();
   for(let i=_sqArrows.length-1;i>=0;i--){
@@ -6569,7 +6631,7 @@ showWalk();
 $('mapBtn').onclick = ()=>{ if(!paused) openMap(); };
 $('mapClose').onclick = closeMap;
 // test hook
-window.__dk = { UA, get P6(){return P6;}, buildAct, get P5(){return P5;}, wild:()=>sqWildList(), openMap, travelTo, sqFireHit, get sq(){return sq();}, sqGargLeft, sqGargCheck,  sailToPart4, boltAct, get P4(){return P4;}, canStand4:(x,z)=>canStand4(x,z), kit:{THREE, scene, camera, renderer, buildDragon, beaModel, sorcererModel, VILLAGERS, shieldModel, swordModel, M, mesh, L1root, L2root, L3root, knight, marker, sun, hemi, sea}, carrotAct, pieAct, p3WallBetween:(a,b,c,d)=>p3WallBetween(a,b,c,d), speedAct, strengthAct, potionAct, step:(n)=>{ for(let i=0;i<n;i++){ if(!paused) update(0.05); time+=0.05; animate(0.05); } }, sailToPart3, get P3(){return P3;}, canStand3:(x,z)=>canStand3(x,z), sailToPart2, get P2(){return P2;}, canStand2: (x,z)=>canStand2(x,z), heightAt2, VILLAGE, PLOTS, CAMPS, canStand, heightAt, saveNow, readSave, dragon, trees, get paused(){return paused;}, get S(){return S;}, get D(){return D;}, useAct, buildAct, chopAct, swordAct, potionAct, setCam, next };
+window.__dk = { UA, bowAct, get arrows(){return _sqArrows;}, get P6(){return P6;}, buildAct, get P5(){return P5;}, wild:()=>sqWildList(), openMap, travelTo, sqFireHit, get sq(){return sq();}, sqGargLeft, sqGargCheck,  sailToPart4, boltAct, get P4(){return P4;}, canStand4:(x,z)=>canStand4(x,z), kit:{THREE, scene, camera, renderer, buildDragon, beaModel, sorcererModel, VILLAGERS, shieldModel, swordModel, M, mesh, L1root, L2root, L3root, knight, marker, sun, hemi, sea}, carrotAct, pieAct, p3WallBetween:(a,b,c,d)=>p3WallBetween(a,b,c,d), speedAct, strengthAct, potionAct, step:(n)=>{ for(let i=0;i<n;i++){ if(!paused) update(0.05); time+=0.05; animate(0.05); } }, sailToPart3, get P3(){return P3;}, canStand3:(x,z)=>canStand3(x,z), sailToPart2, get P2(){return P2;}, canStand2: (x,z)=>canStand2(x,z), heightAt2, VILLAGE, PLOTS, CAMPS, canStand, heightAt, saveNow, readSave, dragon, trees, get paused(){return paused;}, get S(){return S;}, get D(){return D;}, useAct, buildAct, chopAct, swordAct, potionAct, setCam, next };
 })();
 </script>
 </body>
