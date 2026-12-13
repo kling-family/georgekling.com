@@ -46,6 +46,12 @@
   #hud .worth b{color:var(--gold)}
   #hud .cash b{color:var(--green)}
   #hud .timer b{color:var(--orange);font-variant-numeric:tabular-nums}
+  #goalBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 12px;background:#1b2340;font-size:15px;cursor:pointer;border-bottom:1px solid #2a3560}
+  #goalBar .gTrack{flex:1 1 120px;min-width:90px;height:12px;background:#0f1530;border-radius:99px;overflow:hidden}
+  #goalBar .gFill{height:100%;background:linear-gradient(90deg,#2ed573,#ffd32a);border-radius:99px;transition:width .4s}
+  .recGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+  .recGrid div{background:#1b2340;border-radius:14px;padding:12px;text-align:center}
+  .recGrid b{display:block;font-size:24px;color:var(--gold)}
   #eventBar{padding:8px 12px;background:#3a2a10;color:#ffe2b0;font-size:16px;line-height:1.3;min-height:36px}
   #eventBar b{color:var(--orange)}
   #main{flex:1;display:flex;gap:10px;padding:8px;min-height:0}
@@ -72,6 +78,20 @@
   #modal .box{background:var(--panel);border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto}
   .sectorRow{border-top:1px solid #2c3656;padding:8px 0}
   .sectorRow:first-of-type{border-top:0}
+  .bignews{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,8,25,.55);cursor:pointer;animation:bnFade .3s ease-out}
+  .bigcard{position:relative;max-width:560px;width:100%;text-align:center;padding:26px 22px 20px;border-radius:24px;border:5px solid #ffd32a;background:linear-gradient(160deg,#ff9f1a,#ff6b35 55%,#e84118);color:#fff;box-shadow:0 0 0 6px rgba(255,211,42,.35),0 20px 60px rgba(0,0,0,.6);animation:bnPop .7s cubic-bezier(.2,1.6,.4,1)}
+  .bigcard .bnTag{display:inline-block;background:#1b1e3a;color:#ffd32a;font-weight:900;font-size:15px;padding:5px 14px;border-radius:99px;letter-spacing:.5px}
+  .bigcard .bnEmoji{font-size:clamp(64px,16vw,96px);line-height:1.1;margin:10px 0 2px;animation:bnBounce 1s ease-in-out infinite alternate}
+  .bigcard h2{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+  .bigcard .bnSub{font-size:clamp(18px,4.5vw,22px);font-weight:800;margin:8px 0 12px}
+  .bigcard .bnMoney{background:rgba(0,0,0,.22);border-radius:14px;padding:10px 12px;font-size:16px;line-height:1.4}
+  .bigcard .bnTap{margin-top:12px;font-size:13px;opacity:.85}
+  .bnSpark{position:absolute;font-size:28px;animation:bnSpin 2s linear infinite}
+  @keyframes bnFade{from{opacity:0}to{opacity:1}}
+  @keyframes bnPop{0%{transform:scale(.3) rotate(-6deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+  @keyframes bnBounce{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+  @keyframes bnSpin{from{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.3)}to{transform:rotate(360deg) scale(1)}}
+  @media (prefers-reduced-motion:reduce){.bignews,.bigcard,.bigcard .bnEmoji,.bnSpark{animation:none!important}}
   .toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--panel2);border:3px solid var(--orange);padding:12px 16px;border-radius:14px;z-index:20;max-width:92vw;text-align:center;font-size:17px;line-height:1.35;transition:opacity .4s;box-shadow:0 8px 30px rgba(0,0,0,.5)}
   .end h2{font-size:26px}
   .podium td{padding:6px 4px;font-size:16px}
@@ -83,6 +103,7 @@
 <div id="setup" class="screen">
   <div class="logo"><span>Sector</span> <span>Nations</span></div>
   <div class="tag">Build a business empire. Beat Richie.</div>
+    <button class="go" id="continueBtn" hidden style="display:block;width:100%;font-size:20px;padding:14px;margin:6px 0 14px;background:var(--gold);color:#1b1e3a"></button>
 
   <div class="card">
     <label class="small">Your name</label>
@@ -110,9 +131,17 @@
     </div>
     <p id="mapInfo" style="color:var(--muted);font-size:15px;margin:8px 2px 0;line-height:1.4"></p>
 
+    <label class="small">🎯 Your goal</label>
+    <div class="row pick" id="goalPick">
+      <button data-v="0">No goal</button><button data-v="10000">$10K</button><button data-v="25000">$25K</button><button data-v="50000">$50K</button><button data-v="100000">$100K</button><button data-v="250000">$250K</button><button data-v="-1" id="beatBest" hidden>🏆 Beat my best</button>
+    </div>
+    <div class="row" style="margin-top:8px;align-items:center;flex-wrap:nowrap"><span style="font-size:22px">✏️</span><input id="goalIn" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Or type your own goal, like 75000" style="flex:1"></div>
+    <p id="goalInfo" style="color:var(--muted);font-size:15px;margin:8px 2px 0;line-height:1.4"></p>
+
     <label class="small">Mode</label>
     <div class="row">
       <button class="go" id="startBtn" style="flex:1 1 100%;font-size:20px;padding:14px">▶ Play</button>
+      <button id="recordsBtn" style="flex:1 1 100%">🏆 My records</button>
       <button disabled title="Coming soon" style="flex:1 1 100%">🌐 Online with friends (coming soon)</button>
     </div>
   </div>
@@ -158,7 +187,12 @@
         <br>But watch out: Richie can become a Sector Nation too, and then you pay him!</li>
       <li><b>🌙 Watch out at night!</b> If you drive past someone's 🏨 hotel at night, you have to stop and stay there (and pay).</li>
       <li>The camera rides with your car. Tap <b>🗺️</b> to see the whole city and pick where to go.</li>
-      <li><b>💼 Tough decisions!</b> Every month you'll get a business choice. Some help now and hurt later. Think ahead!</li>
+      <li><b>⭐ Upgrade your companies.</b> Park on one and pay to make it bigger: Level 2, Level 3, then a 🏙️ Skyscraper. Bigger companies earn more and charge bigger tolls.</li>
+      <li><b>💼 Take over buildings.</b> Park on someone else's building and pay them double what it's worth. It's yours, even if they don't want to sell! Buildings in an owner's 👑 Sector Nation are protected. Watch out: rivals can do it to you too.</li>
+      <li><b>📈 Prices move.</b> Every month each sector's price goes up or down. Buy when it's cheap, then sell at its headquarters when it's high.</li>
+      <li><b>🚧 The city grows!</b> In March, June, September and November, a brand new neighborhood opens on the east side. It's its own sector (like "East Farms"), with its own shares and its own Sector Nation, so owning the main one doesn't count there. Race there to build! Everyone who owns part of 🏗️ Housing gets paid for building it, and every Construction Co. gets a bonus.</li>
+      <li><b>🎯 Being first is hard.</b> Whoever is the richest might get a tax audit, bad news in the paper, or a visit from Robin Hood.</li>
+      <li><b>💼 Tough decisions!</b> Starting in February, you'll get a business choice every month. Some help now and hurt later. Think ahead!</li>
       <li><b>City events</b> happen every month. Don't put all your money in one thing!</li>
       <li>Whoever is worth the most when the year ends wins.</li>
     </ul></details>
@@ -173,8 +207,9 @@
     <div class="stat worth">Worth<b id="hWorth">$1,000</b></div>
     <div class="stat">Month<b id="hMonth">Jan</b></div>
     <div class="stat timer">Time<b id="hTime">10:00</b></div>
-    <div class="row" style="flex-wrap:nowrap;gap:6px"><button id="mapBtn" style="padding:8px 10px">🗺️</button><button id="pauseBtn" style="padding:8px 10px">⏸</button></div>
+    <div class="row" style="flex-wrap:nowrap;gap:6px"><button id="mapBtn" style="padding:8px 10px">🗺️</button><button id="recBtn" style="padding:8px 10px" title="My records">🏆</button><button id="pauseBtn" style="padding:8px 10px">⏸</button></div>
   </div>
+  <div id="goalBar" title="Tap to change your goal"></div>
   <div id="eventBar"></div>
   <div id="main">
     <div id="mapWrap"><canvas id="map"></canvas></div>
@@ -195,17 +230,20 @@ const $ = s => document.querySelector(s);
 const money = n => (n < 0 ? '-$' : '$') + Math.round(Math.abs(n)).toLocaleString();
 
 // ---------- CONFIG ----------
-const GRID = 4;                              // 4x4 neighborhoods
+const GRID = 5, GRID_Y = 4;                  // 5 columns x 4 rows of neighborhoods (the right column opens during the year)
 // Classic: each neighborhood is 5x5 (lots in blocks of 4). Expansion: 7x7 (lots in blocks of 9).
 const MAPS = [{name:'Classic', ds:5, info:'Lots come in blocks of 4. 16 building spots per neighborhood.'},
               {name:'Expansion', ds:7, info:'A much bigger city! Lots come in blocks of 9. 36 building spots per neighborhood.'}];
 let DS = 5, MID = 2;
 // which sector sits in each neighborhood (-1 = park, saved for new sectors later)
-const DISTRICTS = [ 0, 1, 9, 2,
-                    3,10, 4,11,
-                   12, 5,13, 6,
-                    7,14, 8,15 ];
-let COLS = DS*GRID, ROWS = DS*GRID; const UNITS = 12; // shares counted in twelfths (so 1/4, 1/3, 1/2 all work)
+// -2 = 🚧 a construction zone: it opens as a brand new neighborhood during the year
+const DISTRICTS = [ 0, 1, 9, 2,-2,
+                    3,10, 4,11,-2,
+                   12, 5,13, 6,-2,
+                    7,14, 8,15,-2 ];
+const OPEN_MONTHS = [2, 5, 8, 10];          // the city grows in March, June, September and November
+const CONTRACT = 1200;                       // the city pays Construction owners this for every new neighborhood
+let COLS = DS*GRID, ROWS = DS*GRID_Y; const UNITS = 12; // shares counted in twelfths (so 1/4, 1/3, 1/2 all work)
 const SECTORS = [
   {name:'Transportation', short:'CARS', emoji:'🚗', company:'Car Dealership', color:'#ff4757', cost:300, income:220, price:1600,
    earn:'Everyone pays gas to drive. Owners get a share of every gas payment.'},
@@ -243,6 +281,11 @@ const SECTORS = [
 const TRANS=0, TECH=1, ENERGY=2, FOOD=3, TOURISM=4, HOUSING=5, HEALTH=6, FUN=7, BANK=8,
       SCHOOL=9, AIRPORT=10, FACTORY=11, SHOP=12, SPORTS=13, FARM=14, MOVIES=15;
 // 👑 what a Sector Nation owner gets paid for
+// New neighborhoods are their OWN sectors (added during the game), with their own shares and Sector Nation.
+// base(s) tells which original sector a company works like (a Farm is a Farm, wherever it is).
+const BASE_SECTORS = SECTORS.length;
+const base = s => (SECTORS[s] && SECTORS[s].parent !== undefined) ? SECTORS[s].parent : s;
+const powerOf = s => POWERS[s] || `This is a brand new neighborhood, separate from the main ${SECTORS[base(s)].name}. Owning the main ${SECTORS[base(s)].name} doesn't count here. It's a fresh race!`;
 const POWERS = ["Everyone else pays YOU $2 every time they start driving somewhere.", "Everyone else pays YOU 25% to collect their money remotely.", "On every payday, everyone else pays YOU $2 for each building they own.", "On every payday, everyone else pays YOU $8 for lunch.", "Every time anyone stays at ANY hotel, they also pay YOU a $20 travel tax.", "Everyone else pays YOU a $30 permit every time they build something.", "When a storm hits or a building falls down, its owner pays YOU for the ambulance ($30 per company, $50 per fallen building).", "Everyone else pays YOU a $10 ticket every time they drive into the Fun neighborhood.", "Everyone else pays YOU a $50 fee every time they borrow.",
   "On every payday, everyone else pays YOU $5 for each house they own (kids go to school!).",
   "Every time anyone stays at a hotel, they also pay YOU $15 for the flight.",
@@ -285,16 +328,19 @@ const EVENTS = [
 
 // ---------- STATE ----------
 let G = null;
-let setupRivals = 1, setupMinutes = 10, setupDiff = 1, setupMap = 0;
+let setupRivals = 1, setupMinutes = 10, setupDiff = 1, setupMap = 0, setupGoal = 0;
 const DIFFS = [
   {name:'Easy', you:1500, rival:800, think:1.8, decisions:false, hotels:false, badEvents:false,
    info:'Just the basics. You start with $1,500, rivals are slower, no tough decisions, no hotel stays at night, and only good city events.'},
   {name:'Normal', you:1000, rival:1000, think:1, decisions:true, hotels:true, badEvents:true,
    info:'The full game. Everyone starts with $1,000.'},
   {name:'Hard', you:1000, rival:1500, think:0.6, decisions:true, hotels:true, badEvents:true,
-   info:'Rivals start with $1,500 and move fast. Richie means business.'},
+   info:'Rivals start with $1,500, move fast, and play smart. They team up against you and try to stop you from becoming a Sector Nation. Richie means business.'},
 ];
 const D = () => DIFFS[G ? G.diff : setupDiff];
+// HARD MODE BRAINS: rivals make smart choices, hustle their money, block your Sector Nations, and team up against you
+const HARD = () => !!G && G.diff === 2;
+const teammates = (a, b) => HARD() && !!a.ai && !!b.ai;   // on Hard, rivals don't charge each other
 
 function makeTiles(){
   const t = [];
@@ -302,12 +348,13 @@ function makeTiles(){
     const row = [];
     for (let x=0; x<COLS; x++){
       const lx = x%DS, ly = y%DS;
-      const sector = DISTRICTS[Math.floor(y/DS)*GRID + Math.floor(x/DS)];
+      const d = Math.floor(y/DS)*GRID + Math.floor(x/DS), sector = DISTRICTS[d];
       let type = 'lot';
-      if (lx===MID && ly===MID) type = sector<0 ? 'fountain' : 'hq';
+      if (sector===-2) type = (lx===MID || ly===MID) && !(lx===MID && ly===MID) ? 'road' : 'site';
+      else if (lx===MID && ly===MID) type = sector<0 ? 'fountain' : 'hq';
       else if (lx===MID || ly===MID) type = 'road';
       else if (sector<0) type = 'park';
-      row.push({x, y, type, sector, b:null});
+      row.push({x, y, d, type, sector, b:null});
     }
     t.push(row);
   }
@@ -317,22 +364,25 @@ function makeTiles(){
 function makePlayer(id, name, color, ai, cash){
   const sx = STARTS[id][0]*DS+MID, sy = STARTS[id][1]*DS+MID;
   return {id, name, color, ai: ai||null, cash, loans:0, tx:sx, ty:sy, px:sx, py:sy,
-          path:[], prog:0, think:0.5+Math.random(), avoidTolls:false, goal:null,
+          path:[], prog:0, think:0.5+Math.random(), avoidTolls:false, goal:null, earned:0,
           dir:0, sleep:0, stays:{}, resume:null, sleptAt:null,
           mods:{cheap:0, raise:false, adUntil:-1, priceWar:false, insured:false, strike:-1, startup:-1, shady:-1, waste:-1}};
 }
 
 function newGame(){
-  DS = MAPS[setupMap].ds; MID = (DS-1)/2; COLS = ROWS = DS*GRID;
+  DS = MAPS[setupMap].ds; MID = (DS-1)/2; COLS = DS*GRID; ROWS = DS*GRID_Y;
+  SECTORS.length = BASE_SECTORS;   // forget last game's new neighborhoods
   const name = ($('#nameIn').value.trim() || 'You').slice(0,12);
   const dif = DIFFS[setupDiff];
   const players = [makePlayer(0, name, HUMAN_COLOR, null, dif.you)];
   for (let i=0; i<setupRivals; i++) players.push(makePlayer(i+1, RIVALS[i].name, RIVALS[i].color, RIVALS[i], dif.rival));
   G = {
     tiles: makeTiles(), players, shares: SECTORS.map(()=>({})), diff: setupDiff,
+    districts: [...DISTRICTS], mult: SECTORS.map(()=>1), prevMult: SECTORS.map(()=>1), opened: 0,
     total: setupMinutes*60, elapsed: 0, month: 0, event: EVENTS[0], stormSector: -1,
     paused: false, over: false, floats: [], last: performance.now(),
     view: 'drive', camX: 0, camY: 0, wasNight: false, later: [], decMonth: -1, usedDecisions: [],
+    target: setupGoal===-1 ? bestGoal() : setupGoal, targetHit: false,
   };
   G.monthLen = G.total/12;
   try { localStorage.setItem('moneycity.name', name); } catch(e){}
@@ -351,10 +401,11 @@ function payToSector(payer, s, amount){
   for (const pid in own){
     const nation = own[pid]===UNITS;               // a Sector Nation collects double
     G.players[pid].cash += amount * own[pid] / UNITS * (nation ? 2 : 1);
+    G.players[pid].earned = (G.players[pid].earned||0) + amount * own[pid] / UNITS * (nation ? 2 : 1);
     if (nation && !G.players[pid].ai && pid!=payer.id) G.nationEarned = (G.nationEarned||0) + amount;
   }
 }
-function transfer(from, to, amount){ from.cash -= amount; to.cash += amount; }
+function transfer(from, to, amount, earned=true){ from.cash -= amount; to.cash += amount; if (earned && amount>0) to.earned = (to.earned||0) + amount; }
 function nationFee(p, sec, amt, icon){
   const n = nationOwner(sec);
   if (!n || n===p || amt<=0) return;
@@ -365,18 +416,18 @@ function nationFee(p, sec, amt, icon){
 function worth(p){
   let w = p.cash - p.loans*LOAN;
   forTiles(t => { if (t.b && t.b.owner===p.id) w += (t.b.kind==='house' ? t.b.cost : t.b.cost*0.75) + (t.b.till||0) - (t.b.mortgaged ? buyBackCost(t.b) : 0); });
-  SECTORS.forEach((s,i) => { w += (G.shares[i][p.id]||0) * s.price / UNITS; });
+  SECTORS.forEach((s,i) => { w += (G.shares[i][p.id]||0) * priceOf(i) / UNITS; });
   return w;
 }
 function forTiles(f){ for (const row of G.tiles) for (const t of row) f(t); }
 function ev(id){ return G.event.id === id; }
 function incomeMult(s, owner){
-  if (ev('storm') && s===G.stormSector && !(owner && owner.mods.insured)) return 0;
+  if (ev('storm') && base(s)===G.stormSector && !(owner && owner.mods.insured)) return 0;
   let m = 1;
-  if (ev('techboom') && s===TECH) m = 2;
-  if (ev('heat') && s===ENERGY) m = 2;
-  if (ev('foodfest') && s===FOOD) m = 2;
-  if (ev('holiday') && s===TOURISM) m = 2;
+  if (ev('techboom') && base(s)===TECH) m = 2;
+  if (ev('heat') && base(s)===ENERGY) m = 2;
+  if (ev('foodfest') && base(s)===FOOD) m = 2;
+  if (ev('holiday') && base(s)===TOURISM) m = 2;
   if (ev('recession')) m *= 0.5;
   return m;
 }
@@ -386,14 +437,146 @@ function ownerMult(p){
   if (m.raise) x *= 1.2;
   if (m.adUntil>=G.month) x *= 1.4;
   if (m.priceWar) x *= 1.25;
+  if (m.badPress===G.month) x *= 0.7;
   return x;
 }
 function tollFor(b){
-  let t = b.kind==='house' ? HOUSE.toll : COMPANY_TOLL;
+  let t = (b.kind==='house' ? HOUSE.toll : COMPANY_TOLL) * LEVELS[b.level||1].toll;
   if (G.players[b.owner].mods.priceWar) t *= 0.5;
   if (b.kind==='house' && ev('housing')) t *= 2;
   if (ev('tourists')) t *= 2;
   return t;
+}
+
+
+// ---------- 📈 STOCK PRICES ----------
+// Each sector's price moves every month. Buy low, sell high!
+function priceOf(s){ return Math.round(SECTORS[s].price * (G ? G.mult[s] : 1) / 10) * 10; }
+function priceChange(s){ return Math.round((G.mult[s]/G.prevMult[s] - 1) * 100); }
+function moveStocks(){
+  const boom = {techboom:TECH, heat:ENERGY, foodfest:FOOD, holiday:TOURISM};
+  G.prevMult = [...G.mult];
+  SECTORS.forEach((_,i)=>{
+    let c = 0; forTiles(t=>{ if (t.b && t.b.kind==='company' && t.b.sector===i) c++; });
+    let m = G.mult[i] * (0.88 + Math.random()*0.24) * (1 + Math.min(c,12)*0.01);  // busy sectors grow
+    if (boom[G.event.id]===base(i)) m *= 1.25;
+    if (G.event.id==='recession') m *= 0.85;
+    if (G.event.id==='storm' && G.stormSector===base(i)) m *= 0.8;
+    G.mult[i] = Math.max(0.5, Math.min(2.5, m));
+  });
+}
+function sellShares(p, s, units){
+  const mine = G.shares[s][p.id]||0;
+  units = Math.min(units, mine);
+  if (units<=0) return false;
+  p.cash += priceOf(s)*units/UNITS;
+  if (mine===units) delete G.shares[s][p.id]; else G.shares[s][p.id] = mine-units;
+  floatText(p.tx, p.ty, `Sold ${fracLabel(units)} +${money(priceOf(s)*units/UNITS)}`, '#2ed573');
+  if (p.ai) toast(`📈 ${p.name} sold ${fracLabel(units)} of ${SECTORS[s].name} for ${money(priceOf(s)*units/UNITS)}!`);
+  return true;
+}
+
+// ---------- ⭐ UPGRADES ----------
+// earn = how much more it makes, toll = how much more people pay to drive through, cost = price to reach this level (x the company's base cost)
+const LEVELS = [null,
+  {name:'',              badge:'',   earn:1,   toll:1,   cost:0},
+  {name:'Level 2',       badge:'⭐',  earn:1.7, toll:1.5, cost:1},
+  {name:'Level 3',       badge:'⭐⭐', earn:2.5, toll:2,   cost:1.5},
+  {name:'Skyscraper',    badge:'🏙️', earn:4,   toll:3,   cost:2.5}];
+function upgradeCost(t){ const nx = LEVELS[(t.b.level||1)+1]; return nx ? Math.round(SECTORS[t.b.sector].cost * nx.cost) : Infinity; }
+function canUpgrade(p, t){
+  return !!(t && t.b && t.b.owner===p.id && t.b.kind==='company' && !t.b.mortgaged && (t.b.level||1) < 4 && p.cash >= upgradeCost(t));
+}
+function upgrade(p, t){
+  if (!canUpgrade(p,t)) return false;
+  const cost = upgradeCost(t);
+  p.cash -= cost * 0.9;
+  payToSector(p, HOUSING, cost * 0.1);          // 🏗️ construction gets 10% of every upgrade
+  nationFee(p, HOUSING, 30, '🏗️');
+  t.b.level = (t.b.level||1) + 1; t.b.cost += cost;
+  floatText(t.x, t.y, LEVELS[t.b.level].badge+' '+LEVELS[t.b.level].name+'!', p.color);
+  if (p.ai && t.b.level===4) toast(`🏙️ <b>${p.name}</b> built a Skyscraper ${SECTORS[t.b.sector].company}!`);
+  return true;
+}
+
+// ---------- 💼 TAKEOVERS ----------
+// Pay double what a building is worth and it's yours, even if the owner says no. They get the money.
+function takeoverPrice(b){ return Math.round(b.cost * 2); }
+function takeoverBlock(p, t){  // why p can't take this over (or '' if they can)
+  const b = t && t.b;
+  if (!b || b.owner===p.id) return 'not yours to take';
+  if (b.mortgaged) return 'The bank owns it right now.';
+  const n = b.kind==='company' && nationOwner(b.sector);
+  if (n && n.id===b.owner) return `👑 It's in ${G.players[b.owner].name}'s Sector Nation, so it's protected.`;
+  if (b.takenMonth!==undefined && G.month - b.takenMonth < 2) return 'It just changed hands. Try again in 2 months.';
+  if (p.cash < takeoverPrice(b)) return `You need ${money(takeoverPrice(b))}.`;
+  return '';
+}
+function takeover(p, t){
+  if (takeoverBlock(p, t)) return false;
+  const b = t.b, old = G.players[b.owner], price = takeoverPrice(b);
+  if (b.till > 0){ old.cash += b.till; b.till = 0; }
+  transfer(p, old, price, false);
+  b.owner = p.id; b.takenMonth = G.month; b.cheap = false; p.lastTake = G.month;
+  const what = b.kind==='house' ? 'house' : SECTORS[b.sector].company;
+  floatText(t.x, t.y, '💼 Taken over!', p.color);
+  if (old.id===0) toast(`💼 <b>${p.name} took over your ${what}!</b><br>${p.name} paid you ${money(price)} for it.`);
+  else if (p.id===0) toast(`💼 <b>You took over ${old.name}'s ${what}!</b><br>You paid ${old.name} ${money(price)}. It's yours now.`);
+  return true;
+}
+
+// ---------- 🚧 THE CITY GROWS ----------
+function nextOpening(){ return OPEN_MONTHS.find(m => m > G.month); }
+function openNeighborhood(){
+  const d = G.districts.indexOf(-2);
+  if (d < 0) return;
+  // a new neighborhood for a sector nobody fully owns, so everyone can race for it
+  // pick which kind it is (not one that already got a new neighborhood this game)
+  const used = SECTORS.slice(BASE_SECTORS).map(x=>x.parent);
+  const pool = [...Array(BASE_SECTORS).keys()].filter(i => !used.includes(i));
+  const par = pool[(Math.random()*pool.length)|0], P = SECTORS[par];
+  // ...and make it its OWN sector, with its own shares and its own Sector Nation
+  const sec = SECTORS.length;
+  SECTORS.push({...P, parent: par, name: 'East ' + P.name, short: 'E. ' + P.short});
+  G.shares.push({}); G.mult.push(G.mult[par]); G.prevMult.push(G.mult[par]);
+  G.districts[d] = sec; G.opened++;
+  forTiles(t=>{ if (t.d===d){ t.sector = sec; if (t.type==='site'){ const lx=t.x%DS, ly=t.y%DS; t.type = lx===MID&&ly===MID ? 'hq' : 'lot'; } } });
+  // 🏗️ Construction gets the job: the city pays Construction owners, and every Construction Co. gets busy
+  const own = G.shares[HOUSING], paid = {};
+  for (const pid in own){ const amt = CONTRACT * own[pid]/UNITS * (own[pid]===UNITS ? 2 : 1); G.players[pid].cash += amt; G.players[pid].earned = (G.players[pid].earned||0) + amt; paid[pid] = amt; }
+  let crews = 0;
+  forTiles(t=>{ if (t.b && t.b.kind==='company' && base(t.b.sector)===HOUSING && !t.b.mortgaged){ t.b.till += 150 * LEVELS[t.b.level||1].earn; crews++; } });
+  G.flash = {d, until: G.elapsed + 10};
+  const left = G.districts.filter(x=>x===-2).length;
+  bigNews({
+    tag: '🚧 THE CITY GREW!',
+    emoji: SECTORS[sec].emoji,
+    title: `New sector: ${SECTORS[sec].name}!`,
+    sub: `It's a brand new sector! Owning the main ${P.name} doesn't count here, so anyone can become its Sector Nation. Race there!`,
+    money: `🏗️ Construction owners got the ${money(CONTRACT)} building contract${crews?`, and every Construction Co. earned a $150 bonus`:''}.`
+      + (paid[0] ? `<br><b>You own part of Housing, so the city paid you ${money(paid[0])}!</b>` : `<br>Tip: own part of 🏗️ Housing to get paid next time.`)
+      + (left ? `<br><small>${left} more ${left===1?'neighborhood opens':'neighborhoods open'} later this year.</small>` : `<br><small>That's the last new neighborhood this year.</small>`)
+  });
+}
+
+// ---------- 🎯 CATCH-UP EVENTS (the leader gets a hard time) ----------
+function catchUp(){
+  if (G.month < 3 || Math.random() > 0.4) return '';
+  const lead = G.players.map(p=>({p, w:worth(p)})).sort((a,b)=>b.w-a.w)[0].p;
+  const who = lead.id===0 ? 'You are' : `${lead.name} is`;
+  const r = Math.random();
+  if (r < 0.4 && lead.cash > 0){
+    const tax = Math.round(lead.cash * 0.1); lead.cash -= tax;
+    return `🧾 <b>Tax audit!</b> ${who} the richest, so the city took 10% of the cash: ${money(tax)}.`;
+  }
+  if (r < 0.7){
+    lead.mods.badPress = G.month;
+    return `📰 <b>Bad news in the paper!</b> ${who} the richest, and people are grumpy about it. Those companies earn 30% less this month.`;
+  }
+  const others = G.players.filter(p=>p!==lead), gift = Math.max(0, Math.round(lead.cash * 0.06));
+  if (!gift) return '';
+  lead.cash -= gift; for (const o of others) o.cash += gift/others.length;
+  return `🏹 <b>Robin Hood!</b> ${who} the richest, so ${money(gift)} was split between everyone else.`;
 }
 
 // ---------- ACTIONS ----------
@@ -435,18 +618,18 @@ function build(p, t, kind){
   if (cheap) p.mods.cheap--;
   p.cash -= cost * 0.9;
   payToSector(p, HOUSING, cost * 0.1);
-  t.b = {kind, owner:p.id, cost, till:0, sector:t.sector, cheap};
+  t.b = {kind, owner:p.id, cost, till:0, sector:t.sector, cheap, level:1};
   nationFee(p, HOUSING, 30, '🏗️');
   floatText(t.x, t.y, kind==='house' ? '🏠 built!' : SECTORS[t.sector].emoji+' built!', p.color);
   return true;
 }
 function canBuyShares(p, s, units){
   if (s < 0) return false;
-  return UNITS - unitsSold(s) >= units && p.cash >= SECTORS[s].price*units/UNITS;
+  return UNITS - unitsSold(s) >= units && p.cash >= priceOf(s)*units/UNITS;
 }
 function buyShares(p, s, units){
   if (!canBuyShares(p,s,units)) return false;
-  p.cash -= SECTORS[s].price*units/UNITS;
+  p.cash -= priceOf(s)*units/UNITS;
   G.shares[s][p.id] = (G.shares[s][p.id]||0) + units;
   if ((G.shares[s][p.id]||0)+0 < UNITS) floatText(p.tx, p.ty, 'Bought '+fracLabel(units), p.color);
   if (G.shares[s][p.id]===UNITS){
@@ -466,7 +649,7 @@ function nationHint(me, sec){
   const own = G.shares[sec], mine = own[me.id]||0, avail = UNITS - unitsSold(sec);
   const others = Object.keys(own).filter(pid=>+pid!==me.id).map(pid=>`${G.players[pid].name} owns ${fracLabel(own[pid])}`);
   if (others.length) return `<p style="margin-top:10px">👑 <b>No Sector Nation possible here right now:</b> ${others.join(', ')}. ${me.id===0?'You can still buy what\'s left and earn your share.':''}</p>`;
-  const need = SECTORS[sec].price*avail/UNITS;
+  const need = priceOf(sec)*avail/UNITS;
   if (me.cash < need) return `<p style="margin-top:10px">👑 <b>To become a Sector Nation here</b> you need ${money(need)}. You have ${money(me.cash)}, so you need <b style="color:var(--orange)">${money(need-me.cash)} more</b>. Tip: buy a piece now, and the rest later!</p>`;
   return `<p style="margin-top:10px">👑 You can become a Sector Nation right now! Tap "${avail===UNITS?'Buy All':'Buy the rest'}".</p>`;
 }
@@ -509,11 +692,11 @@ function repayLoan(p){ if (p.loans<1 || p.cash<LOAN) return; p.loans--; p.cash -
 
 // ---------- NIGHT & HOTELS ----------
 function isNight(){ return G && !G.over && ((G.elapsed % G.monthLen) / G.monthLen) >= NIGHT_START; }
-function isHotel(t){ return t && t.b && t.b.kind==='company' && t.b.sector===TOURISM && !t.b.mortgaged; }
+function isHotel(t){ return t && t.b && t.b.kind==='company' && base(t.b.sector)===TOURISM && !t.b.mortgaged; }
 function hotelNear(p, x, y){ // someone else's hotel on or next to this tile that p hasn't stayed at tonight
   for (const [hx,hy] of [[x,y], ...neighbors(x,y)]){
     const h = G.tiles[hy][hx];
-    if (isHotel(h) && h.b.owner!==p.id && p.stays[hx+','+hy]!==G.month) return h;
+    if (isHotel(h) && h.b.owner!==p.id && p.stays[hx+','+hy]!==G.month && !teammates(p, G.players[h.b.owner])) return h;
   }
   return null;
 }
@@ -542,7 +725,7 @@ function neighbors(x,y){
 function stepCost(p, t, avoid, night){
   let c = 1;
   if (t.type==='road' || t.type==='hq') c = 0.9; // roads are slightly preferred
-  if (avoid && t.b && t.b.owner!==p.id) c += 40;
+  if (avoid && t.b && t.b.owner!==p.id && !teammates(p, G.players[t.b.owner])) c += 40;
   if (avoid && night && D().hotels && hotelNear(p, t.x, t.y)) c += 60;
   return c;
 }
@@ -581,12 +764,12 @@ function driveTo(p, x, y, avoid){
   }
 }
 function enterTile(p, t){
-  if (t.sector===FUN && p.lastSec!==FUN) nationFee(p, FUN, 10, '🎢');
+  if (t.sector>=0 && base(t.sector)===FUN && base(p.lastSec)!==FUN) nationFee(p, FUN, 10, '🎢');
   p.lastSec = t.sector;
   let gas = GAS * (ev('gas') ? 3 : 1);
   payToSector(p, TRANS, gas);
   if (isNight() && D().hotels){ const h = hotelNear(p, t.x, t.y); if (h){ stayAtHotel(p, h); return; } }
-  if (t.b && t.b.owner!==p.id && !t.b.mortgaged){
+  if (t.b && t.b.owner!==p.id && !t.b.mortgaged && !teammates(p, G.players[t.b.owner])){
     const owner = G.players[t.b.owner], toll = tollFor(t.b);
     transfer(p, owner, toll);
     if (!p.ai) floatText(t.x, t.y, `-${money(toll)} toll`, '#ff6b81');
@@ -627,30 +810,92 @@ function moveStep(p, dt){
 }
 
 // ---------- COMPUTER RIVALS ----------
+// Rivals only take over YOUR buildings (not each other's), at most one a month, starting in April, and keep money in the bank after
+function wantsTakeover(p, t){
+  if (G.diff===0 || G.month < 3 || p.lastTake===G.month || !t.b || t.b.owner!==0) return false;
+  if (t.b.kind!=='company' && !HARD()) return false;
+  return !takeoverBlock(p, t) && p.cash - takeoverPrice(t.b) > (HARD() ? 300 : 800);
+}
+// Hard mode: is the human on the way to owning this whole sector? (they own some, nobody else does, and some is still for sale)
+function humanThreat(s){
+  const own = G.shares[s], mine = own[0]||0;
+  if (!mine || mine===UNITS) return false;
+  if (Object.keys(own).some(pid => +pid!==0 && own[pid]>0)) return false;
+  return UNITS - unitsSold(s) > 0;
+}
+function blockUnits(p, s){
+  const avail = UNITS - unitsSold(s), per = priceOf(s)/UNITS;
+  const units = Math.min(avail, p.cash >= per*3 + 150 ? 3 : 1);
+  return {units, cost: per*units};
+}
+function blockHuman(p, s){
+  const {units, cost} = blockUnits(p, s);
+  if (units < 1 || p.cash < cost) return false;
+  p.cash -= cost;
+  G.shares[s][p.id] = (G.shares[s][p.id]||0) + units;
+  floatText(p.tx, p.ty, '🛑 Blocked!', p.color);
+  toast(`🛑 <b>${p.name}</b> bought ${fracLabel(units)} of ${SECTORS[s].name} to stop you from becoming a Sector Nation!`);
+  return true;
+}
+// Hard mode: rivals think each tough decision through instead of flipping a coin
+function companyIncome(p){ return myCompanies(p).reduce((a,t)=>a+SECTORS[t.b.sector].income, 0); }
+function smartDecide(p){
+  const comps = myCompanies(p).length, inc = companyIncome(p), left = 11 - G.month;
+  // One decision a month, just like you get. Best deals first. Dumping trash, the shady lender
+  // and the cheap builder are never on the list: on average they lose money.
+  const good = {
+    raise:    () => comps >= 1,                                      // 20% more money beats $20 per company
+    pricewar: () => comps >= 2,
+    ads:      () => inc*0.4*Math.min(3,left) > 450 && p.cash >= 600,
+    startup:  () => p.cash >= 1000 && left >= 3,                     // pays off on average if there's time
+    insure:   () => comps >= 4,
+  };
+  for (const id of Object.keys(good)){
+    const d = DECISIONS.find(x=>x.id===id);
+    if (d && d.ok(p) && good[id]()){ d.opts[0].act(p); return; }
+  }
+}
 function aiThink(p){
   const t = G.tiles[p.ty][p.tx], st = p.ai.style;
   // 1) act where we are
+  const hard = HARD();
   if (t.type==='lot' && !t.b){
     let kind = 'company';
     if (st==='houses' && Math.random()<0.6) kind='house';
     else if (Math.random()<0.2) kind='house';
     if (!canBuild(p,t,kind)) kind = kind==='house' ? 'company' : 'house';
-    if (canBuild(p,t,kind) && p.cash - costFor(p,t,kind) > 40) build(p,t,kind);
+    if (canBuild(p,t,kind) && p.cash - costFor(p,t,kind) > (hard ? 15 : 40)) build(p,t,kind);
   }
+  if (t.type==='hq' && hard && humanThreat(t.sector)) blockHuman(p, t.sector);
+  if (G.diff>0 && canUpgrade(p,t) && p.cash - upgradeCost(t) > (hard ? 60 : 200) && (p.goal==='upgrade' || Math.random()<0.5)) upgrade(p,t);
+  if (p.goal==='takeover' && t.b && wantsTakeover(p,t)) takeover(p,t);
+  if (t.type==='hq' && hard && G.mult[t.sector] > 1.7 && !nationOwner(t.sector) && (G.shares[t.sector][p.id]||0) > 0) sellShares(p, t.sector, G.shares[t.sector][p.id]);
   if (t.type==='hq' && p.goal==='shares'){
     for (const o of [...SHARE_OPTS].reverse()){
-      if (canBuyShares(p,t.sector,o.units) && p.cash - SECTORS[t.sector].price*o.units/UNITS > 150){ buyShares(p,t.sector,o.units); break; }
+      if (canBuyShares(p,t.sector,o.units) && p.cash - priceOf(t.sector)*o.units/UNITS > 150){ buyShares(p,t.sector,o.units); break; }
     }
   }
   // money housekeeping
+  if (p.cash < 0 && p.ai){  // out of money: sell shares first (not a Sector Nation), so buildings keep earning
+    const s = SECTORS.map((_,i)=>i).find(i => (G.shares[i][p.id]||0) > 0 && G.shares[i][p.id] < UNITS);
+    if (s !== undefined) sellShares(p, s, G.shares[s][p.id]);
+  }
+  if (hard && p.cash > 300){ let done=false; forTiles(tt=>{ if(!done && tt.b && tt.b.owner===p.id && tt.b.mortgaged && p.cash-buyBackCost(tt.b)>150){ buyBack(p,tt); done=true; } }); }
   if (p.cash < 0){ let done=false; forTiles(tt=>{ if(!done && tt.b && tt.b.owner===p.id && !tt.b.mortgaged){ mortgage(p,tt); done=true; } }); }
   else if (p.cash > 1400){ let done=false; forTiles(tt=>{ if(!done && tt.b && tt.b.owner===p.id && tt.b.mortgaged && p.cash-buyBackCost(tt.b)>900){ buyBack(p,tt); done=true; } }); }
-  if (p.cash < 120 && p.loans < 2 && Math.random()<0.4) takeLoan(p);
-  if (p.loans && p.cash > 1600) repayLoan(p);
-  if (!ev('outage') && remoteTotal(p) > 450 && Math.random()<0.3) collectRemote(p);
+  if (hard){
+    // MONEY HUSTLE: borrow early to build more companies, pay it back near the end
+    if (p.cash < 300 && p.loans < MAX_LOANS && G.month <= 7) takeLoan(p);
+    if (p.loans && G.month >= 10 && p.cash > LOAN + 100) repayLoan(p);
+    if (!ev('outage') && remoteTotal(p) > 220 && Math.random()<0.7) collectRemote(p);
+  } else {
+    if (p.cash < 120 && p.loans < 2 && Math.random()<0.4) takeLoan(p);
+    if (p.loans && p.cash > 1600) repayLoan(p);
+    if (!ev('outage') && remoteTotal(p) > 450 && Math.random()<0.3) collectRemote(p);
+  }
 
   // 2) pick next goal
-  const avoid = Math.random() < p.ai.avoid;
+  const avoid = hard || Math.random() < p.ai.avoid;   // on Hard they always dodge your tolls and hotels
   const srch = search(p, avoid);
   const d = (x,y) => srch.dist[y*COLS+x];
   let best = null, bestScore = -Infinity;
@@ -660,15 +905,25 @@ function aiThink(p){
   forTiles(tt => {
     if (tt.x===p.tx && tt.y===p.ty) return;
     const dist = d(tt.x,tt.y);
-    if (tt.b && tt.b.owner===p.id && tt.b.till>=80) consider(tt.x,tt.y, tt.b.till/(dist+4), 'collect');
+    if (tt.b && tt.b.owner===p.id && tt.b.till>=(hard ? 40 : 80)) consider(tt.x,tt.y, tt.b.till/(dist+4) * (hard ? 1.5 : 1), 'collect');
     if (tt.type==='lot' && !tt.b && left[tt.sector] > 0){
       const cost = SECTORS[tt.sector].cost;
       if (p.cash >= cost+60) consider(tt.x,tt.y, (SECTORS[tt.sector].income/cost)*60/(dist+3) * (st==='builder'?1.4:1) * (0.8+Math.random()*0.4), 'build');
       else if (p.cash >= HOUSE.cost+40) consider(tt.x,tt.y, 8/(dist+3) * (st==='houses'?1.6:0.8), 'build');
     }
+    if (G.diff>0 && canUpgrade(p,tt) && p.cash - upgradeCost(tt) > (hard ? 60 : 200)){
+      const gain = SECTORS[tt.b.sector].income * (LEVELS[(tt.b.level||1)+1].earn - LEVELS[tt.b.level||1].earn);
+      consider(tt.x,tt.y, gain/upgradeCost(tt)*60/(dist+3) * (hard ? 1.3 : 0.9) * (0.8+Math.random()*0.4), 'upgrade');
+    }
+    if (tt.b && wantsTakeover(p,tt)){
+      const b = tt.b, gain = b.kind==='house' ? HOUSE.rent : SECTORS[b.sector].income * LEVELS[b.level||1].earn;
+      consider(tt.x,tt.y, gain/takeoverPrice(b)*50/(dist+3) * (hard ? 1.4 : 0.7), 'takeover');
+    }
+    if (tt.type==='hq' && hard && humanThreat(tt.sector) && p.cash >= blockUnits(p, tt.sector).cost + 30)
+      consider(tt.x,tt.y, 400/(dist+3), 'block');   // SECTOR BLOCKER: race to stop you
     if (tt.type==='hq'){
       const avail = UNITS - unitsSold(tt.sector);
-      const quarter = SECTORS[tt.sector].price*3/UNITS;
+      const quarter = priceOf(tt.sector)*3/UNITS;
       if (avail>=3 && p.cash >= quarter+150){
         const love = st==='shares' ? 2.2 : st==='balanced' ? 1 : 0.5;
         consider(tt.x,tt.y, love*30/(dist+3)*(0.7+Math.random()*0.6), 'shares');
@@ -685,11 +940,20 @@ function aiThink(p){
 }
 
 // ---------- TOUGH DECISIONS ----------
-function later(p, months, fn){ G.later.push({month: G.month+months, pid: p.id, fn}); }
+// things that happen later are saved by name, so a saved game can bring them back
+const LATER_FNS = {
+  strike: q=>say(q,'✊ <b>Your workers are on strike!</b><br>Your companies earn nothing this month.'),
+  waste: q=>{ q.mods.waste=-1; if(Math.random()<0.5){ q.cash -= 900; say(q,'🚨 <b>The city caught your trash dumping!</b><br>You were fined $900.'); }
+                          else say(q,'😅 Nobody found out about the trash. This time.'); },
+  startup: q=>{ q.mods.startup=-1; if(Math.random()<0.35){ q.cash += 2000; say(q,'🚀 <b>The startup took off!</b><br>You made $2,000!'); }
+                          else say(q,'📉 The startup went out of business. Your $500 is gone.'); },
+  shady: q=>{ q.mods.shady=-1; q.cash -= 2000; say(q,'🕶️ <b>The shady lender is back.</b><br>He took $2,000.'); }
+};
+function later(p, months, key){ G.later.push({month: G.month+months, pid: p.id, key}); }
 function settleLater(all){
   const due = G.later.filter(l => all || l.month <= G.month);
   G.later = G.later.filter(l => !due.includes(l));
-  for (const l of due) l.fn(G.players[l.pid]);
+  for (const l of due) LATER_FNS[l.key](G.players[l.pid]);
 }
 function say(p, html){ if (!p.ai) toast(html); }
 function myCompanies(p){ const a=[]; forTiles(t=>{ if(t.b && t.b.owner===p.id && t.b.kind==='company' && !t.b.mortgaged) a.push(t); }); return a; }
@@ -703,7 +967,7 @@ const DECISIONS = [
    opts:[{label:'Give the raise', sub:'Every company costs $20 more each month, but happy workers earn 20% more.', act:p=>{ p.mods.raise = true; }},
          {label:'Say no', sub:'Keep your money. But they might go on strike next month...', act:p=>{
            if (Math.random()<0.5){ p.mods.strike = G.month+1;
-             later(p,1,q=>say(q,'✊ <b>Your workers are on strike!</b><br>Your companies earn nothing this month.')); }
+             later(p,1,'strike'); }
          }}]},
   {id:'ads', title:'📣 Big ad campaign', text:'An ad agency wants to put your companies on billboards all over the city.',
    ok:p=>p.mods.adUntil<G.month && myCompanies(p).length>=1,
@@ -721,15 +985,13 @@ const DECISIONS = [
    ok:p=>myCompanies(p).length>=1 && p.mods.waste<0,
    opts:[{label:'Dump it', sub:'Get $300 now. Half the time, the city fines you $900 in 2 months.', act:p=>{
            p.cash += 300; p.mods.waste = G.month+2;
-           later(p,2,q=>{ q.mods.waste=-1; if(Math.random()<0.5){ q.cash -= 900; say(q,'🚨 <b>The city caught your trash dumping!</b><br>You were fined $900.'); }
-                          else say(q,'😅 Nobody found out about the trash. This time.'); }); }},
+           later(p,2,'waste'); }},
          {label:'Do it right', sub:'Pay $100 for proper trash pickup.', act:p=>{ p.cash -= 100; }}]},
   {id:'startup', title:'🚀 A risky new startup', text:'A kid with a cool idea wants you to invest in her company.',
    ok:p=>p.cash>=500 && p.mods.startup<0,
    opts:[{label:'Invest $500', sub:'In 3 months: 35% chance it pays you $2,000. Otherwise the money is gone.', act:p=>{
            p.cash -= 500; p.mods.startup = G.month+3;
-           later(p,3,q=>{ q.mods.startup=-1; if(Math.random()<0.35){ q.cash += 2000; say(q,'🚀 <b>The startup took off!</b><br>You made $2,000!'); }
-                          else say(q,'📉 The startup went out of business. Your $500 is gone.'); }); }},
+           later(p,3,'startup'); }},
          {label:'Pass', sub:'Keep your $500 safe.', act:p=>{}}]},
   {id:'insure', title:'🛡️ Insurance', text:'The bank offers insurance for the rest of the year.',
    ok:p=>!p.mods.insured,
@@ -743,7 +1005,7 @@ const DECISIONS = [
    ok:p=>p.mods.shady<0,
    opts:[{label:'Take $1,200', sub:'In 4 months he takes back $2,000, ready or not. (If the year ends first, he takes it at the end.)', act:p=>{
            p.cash += 1200; p.mods.shady = G.month+4;
-           later(p,4,q=>{ q.mods.shady=-1; q.cash -= 2000; say(q,'🕶️ <b>The shady lender is back.</b><br>He took $2,000.'); }); }},
+           later(p,4,'shady'); }},
          {label:'Walk away', sub:'Too risky.', act:p=>{}}]},
 ];
 function bestCompany(p){ let best=null; for (const t of myCompanies(p)) if(!best || t.b.cost>best.b.cost) best=t; return best; }
@@ -755,6 +1017,7 @@ function pickDecision(p){
   return pool[(Math.random()*pool.length)|0];
 }
 function aiDecide(p){
+  if (HARD()) return smartDecide(p);
   const d = DECISIONS.filter(x=>x.id!=='offer' && x.ok(p));
   if (!d.length || Math.random()<0.4) return;
   const pick = d[(Math.random()*d.length)|0];
@@ -766,7 +1029,7 @@ function showDecision(){
   if (!base) return;
   const d = {...base}; if (d.setup) d.setup(me, d);
   G.usedDecisions.push(d.id);
-  G.paused = true;
+  G.paused = true; G.deciding = true;
   $('#modalBox').innerHTML = `<h2>💼 ${d.title}</h2><p style="color:var(--muted);margin:6px 0 14px">${d.text}</p>
     ${d.opts.map((o,i)=>`<button data-opt="${i}" style="width:100%;text-align:left;margin-bottom:10px;padding:12px;border:2px solid #3a4670">
       <b style="font-size:17px">${o.label}</b><br><span style="font-weight:500;font-size:14px">${o.sub}</span></button>`).join('')}
@@ -774,7 +1037,7 @@ function showDecision(){
   $('#modal').hidden = false;
   $('#modalBox').querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{
     d.opts[+b.dataset.opt].act(me);
-    $('#modal').hidden = true; G.paused = false; G.last = performance.now(); renderAll(true);
+    $('#modal').hidden = true; G.paused = false; G.deciding = false; G.last = performance.now(); renderAll(true);
   });
 }
 function dealsText(p){
@@ -808,7 +1071,7 @@ function endMonth(){
     if (t.b.kind==='company'){
       payToSector(owner, FOOD, FOOD_BILL);
       payToSector(owner, FACTORY, 5);
-      if (t.b.sector===FOOD) payToSector(owner, FARM, 10);
+      if (base(t.b.sector)===FOOD) payToSector(owner, FARM, 10);
       if (owner.mods.raise) owner.cash -= 20;
     }
     payToSector(owner, ENERGY, POWER_BILL * (ev('heat') ? 2 : 1));
@@ -830,7 +1093,7 @@ function payday(){
     nationFee(p, ENERGY, 2*n, '⚡');
     nationFee(p, FOOD, 8, '🍔');
     let houses=0, comps=0, rest=0;
-    forTiles(t=>{ if (t.b && t.b.owner===p.id){ if (t.b.kind==='house') houses++; else { comps++; if (t.b.sector===FOOD) rest++; } } });
+    forTiles(t=>{ if (t.b && t.b.owner===p.id){ if (t.b.kind==='house') houses++; else { comps++; if (base(t.b.sector)===FOOD) rest++; } } });
     nationFee(p, SCHOOL, 5*houses, '🏫');
     nationFee(p, FACTORY, 3*comps, '🏭');
     nationFee(p, FARM, 5*rest, '🌾');
@@ -841,10 +1104,11 @@ function payday(){
     let amt;
     if (t.b.kind==='house'){ amt = HOUSE.rent * (ev('housing') ? 2 : 1) * f; owner.cash += amt; }
     else {
-      amt = SECTORS[t.b.sector].income * incomeMult(t.b.sector, owner) * ownerMult(owner) * f;
+      amt = SECTORS[t.b.sector].income * LEVELS[t.b.level||1].earn * incomeMult(t.b.sector, owner) * ownerMult(owner) * f;
       if (owner.tx===t.x && owner.ty===t.y && !owner.path.length) owner.cash += amt; // parked here: straight into your pocket
       else t.b.till += amt;
     }
+    if (amt > 0) owner.earned = (owner.earned||0) + amt;   // 💵 counts toward "money earned"
     if (!owner.ai && amt > 0) floatText(t.x, t.y, `+${money(amt)}`, '#2ed573');
   });
 }
@@ -897,13 +1161,20 @@ function startMonth(){
   for (const p of G.players) nationFee(p, SPORTS, 25, '🏟️');
   if (D().decisions) for (const p of G.players) if (p.ai) aiDecide(p);
   G.event = pickEvent();
+  moveStocks();
   if (G.event.id==='storm'){
     G.stormSector = (Math.random()*SECTORS.length)|0;
     G.event = {...G.event, text:`The ${SECTORS[G.stormSector].name} neighborhood is shut down. Its companies earn nothing this month.`};
-    forTiles(t=>{ if (t.b && t.b.kind==='company' && t.b.sector===G.stormSector) nationFee(G.players[t.b.owner], HEALTH, 30, '🏥'); });
+    forTiles(t=>{ if (t.b && t.b.kind==='company' && base(t.b.sector)===G.stormSector) nationFee(G.players[t.b.owner], HEALTH, 30, '🏥'); });
   }
+  const fair = catchUp();
+  if (fair) G.event = {...G.event, text: G.event.text + ' ' + fair.replace(/<[^>]+>/g,'')};
   showEvent();
-  toast(`<b>${MONTHS[G.month]}</b>: ${G.event.title}<br>${G.event.text}`);
+  if (OPEN_MONTHS.includes(G.month)) openNeighborhood();
+  else {
+    const soon = OPEN_MONTHS.includes(G.month+1) ? `<br>🚧 <b>Next month, a new neighborhood opens!</b> Save some money for it.` : '';
+    toast(`<b>${MONTHS[G.month]}</b>: ${G.event.title}<br>${G.event.text}${fair?'<br>'+fair:''}${soon}`);
+  }
 }
 function showEvent(){
   $('#eventBar').innerHTML = `<b>${MONTHS[G.month]}: ${G.event.title}</b> ${G.event.text}`;
@@ -918,7 +1189,7 @@ function loop(now){
     const m = Math.min(11, Math.floor(G.elapsed / G.monthLen));
     while (G.month < m){ endMonth(); G.month++; startMonth(); }
     if (G.elapsed >= G.total){ endMonth(); endGame(); }
-    if (!G.over && D().decisions && G.decMonth !== G.month && (G.elapsed % G.monthLen)/G.monthLen > 0.25 && !G.players[0].sleep){
+    if (!G.over && D().decisions && G.month >= 1 && G.decMonth !== G.month && (G.elapsed % G.monthLen)/G.monthLen > 0.25 && !G.players[0].sleep){
       G.decMonth = G.month; showDecision();
     }
     const night = isNight();
@@ -938,8 +1209,136 @@ function loop(now){
   }
   draw();
   renderAll(false);
+  if (now - lastSave > 3000){ lastSave = now; saveGame(); liveRecords(); }
+  if (!G.over) updateGoalBar();
   if (!G.over) requestAnimationFrame(loop);
 }
+
+
+// ---------- 🎯 GOALS & 🏆 RECORDS ----------
+const REC_KEY = 'sectornations.records';
+function getRecords(){
+  try { return Object.assign({games:0, wins:0, earned:0, best:[0,0,0], bestEarned:0, goals:0, goalsTried:0}, JSON.parse(localStorage.getItem(REC_KEY)) || {}); }
+  catch(e){ return {games:0, wins:0, earned:0, best:[0,0,0], bestEarned:0, goals:0, goalsTried:0}; }
+}
+function saveRecords(r){ try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch(e){} }
+function bestGoal(){ const b = getRecords().best[setupDiff] || 0; return Math.max(5000, Math.ceil((b+1)/1000)*1000); }
+// "75000", "$75,000", "75k" and "1.5m" all work
+function parseMoney(str){
+  const t = String(str).toLowerCase().replace(/[$,\s]/g,'');
+  const m = t.match(/^(\d+(?:\.\d+)?)([km]?)$/);
+  if (!m) return 0;
+  return Math.min(1e9, Math.round(parseFloat(m[1]) * (m[2]==='k' ? 1e3 : m[2]==='m' ? 1e6 : 1)));
+}
+const short$ = n => n>=1e6 && n%1e5===0 ? '$'+(n/1e6)+'M' : n>=1000 && n%1000===0 ? '$'+(n/1000)+'K' : money(n);   // $75K, $1.5M, or exact like $123,456
+let lastGoalKey = '';
+function updateGoalBar(){
+  const me = G.players[0], w = worth(me), t = G.target, el = $('#goalBar');
+  if (t && !G.targetHit && w >= t){
+    G.targetHit = true;
+    const left = Math.max(0, Math.ceil((G.total-G.elapsed)/60));
+    bigNews({tag:'🎯 GOAL REACHED!', emoji:'🏆', title:`You hit ${money(t)}!`,
+      sub: `In ${MONTHS[G.month]}${left?`, with ${left} minute${left===1?'':'s'} to spare`:''}. Amazing!`,
+      money: `💵 You've earned ${money(me.earned||0)} so far this game.<br>Want a bigger challenge? Tap the 🎯 goal bar to set a new goal.`});
+  }
+  const pct = !t ? 0 : G.targetHit ? 100 : Math.max(0, Math.min(100, Math.round(w/t*100)));
+  const key = [t, pct, G.targetHit, Math.round((me.earned||0)/10)].join('|');
+  if (key === lastGoalKey) return; lastGoalKey = key;
+  el.innerHTML = t
+    ? `<span>🎯 <b>${G.targetHit?'Goal reached!':'Goal:'}</b> ${short$(t)} worth</span><div class="gTrack"><div class="gFill" style="width:${pct}%"></div></div><b style="color:${G.targetHit?'var(--gold)':'var(--text)'}">${pct}%</b><span style="color:var(--muted)">💵 Earned ${money(me.earned||0)}</span>`
+    : `<span>🎯 <b>No goal set.</b> Tap to set one.</span><span style="margin-left:auto;color:var(--muted)">💵 Earned ${money(me.earned||0)}</span>`;
+}
+function goalMenu(){
+  const wasPaused = G.paused; G.paused = true;
+  const w = worth(G.players[0]);
+  const opts = [10000,25000,50000,100000,250000,500000,1000000].filter(v=>v>w);
+  $('#modalBox').innerHTML = `<h2>🎯 Set your goal</h2><p style="color:var(--muted)">You're worth ${money(w)} right now. How rich do you want to be by the end of the year?</p>
+    <div class="row">${opts.map(v=>`<button class="go" data-goal="${v}">${short$(v)}</button>`).join('')}<button data-goal="0">No goal</button></div>
+    <p style="margin:12px 0 6px"><b>✏️ Or type your own:</b></p>
+    <div class="row" style="flex-wrap:nowrap"><input id="goalIn2" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="like 75000 or 75k" style="flex:1"><button class="go" id="goalSet">Set goal</button></div>
+    <p id="goalErr" style="color:#ff6b81;min-height:1.2em;margin:6px 0 0"></p>
+    <button id="closeModal" style="width:100%;margin-top:8px">Back to the city</button>`;
+  $('#modal').hidden = false;
+  const close = ()=>{ $('#modal').hidden = true; G.paused = wasPaused; G.last = performance.now(); lastGoalKey=''; updateGoalBar(); };
+  $('#modalBox').querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{ G.target = +b.dataset.goal; G.targetHit = false; close(); });
+  $('#closeModal').onclick = close;
+  const setTyped = ()=>{
+    const v = parseMoney($('#goalIn2').value);
+    if (!v) { $('#goalErr').textContent = 'Type a number, like 75000 or 75k.'; return; }
+    if (v <= w) { $('#goalErr').textContent = `You already have ${money(w)}! Pick something bigger.`; return; }
+    G.target = v; G.targetHit = false; close();
+  };
+  $('#goalSet').onclick = setTyped;
+  $('#goalIn2').onkeydown = e=>{ if (e.key==='Enter') setTyped(); };
+}
+// Records update WHILE you play (every few seconds), so you never have to finish a game to see them.
+function startRecords(){  // a new game counts as played as soon as it starts
+  const r = getRecords(); r.games++; if (G.target) r.goalsTried++; saveRecords(r);
+  G.rec = {earned: 0, best: r.best[G.diff]||0, bestEarned: r.bestEarned, tried: !!G.target};   // what the records were before this game
+}
+function liveRecords(){
+  if (!G || !G.players) return;
+  if (!G.rec){ const r0 = getRecords(); G.rec = {earned: G.players[0].earned||0, best: r0.best[G.diff]||0, bestEarned: r0.bestEarned}; }
+  const r = getRecords(), me = G.players[0], w = worth(me), e = me.earned||0;
+  r.earned += Math.max(0, e - G.rec.earned); G.rec.earned = e;
+  if (w > (r.best[G.diff]||0)) r.best[G.diff] = w;
+  if (e > r.bestEarned) r.bestEarned = e;
+  if (G.target && G.targetHit && !G.rec.goal){ r.goals++; if (!G.rec.tried) r.goalsTried++; G.rec.goal = G.rec.tried = true; }
+  saveRecords(r);
+}
+function recordGame(won){  // called at the end of a year; returns what's new
+  liveRecords();
+  const r = getRecords(), me = G.players[0], news = [];
+  if (won) r.wins++;
+  if (G.target && !G.rec.tried) r.goalsTried++;
+  saveRecords(r);
+  if (worth(me) > G.rec.best && G.rec.best) news.push(`🏆 New best worth on ${DIFFS[G.diff].name}!`);
+  if ((me.earned||0) > G.rec.bestEarned && G.rec.bestEarned) news.push('💵 Most money you\'ve ever earned in one game!');
+  return news;
+}
+function showRecords(back){
+  const r = getRecords();
+  $('#modalBox').innerHTML = `<h2>🏆 My records</h2>
+    <div class="recGrid">
+      <div><b>${r.games}</b>games played</div><div><b>${r.wins}</b>years won</div>
+      <div><b>${money(r.earned)}</b>earned in all games</div><div><b>${money(r.bestEarned)}</b>most earned in one game</div>
+      <div><b>${r.goals} of ${r.goalsTried}</b>goals reached</div>
+    </div>
+    <h3 style="margin:6px 0">Best worth ever</h3>
+    <div class="recGrid">${DIFFS.map((d,i)=>`<div><b>${r.best[i]?money(r.best[i]):'-'}</b>${d.name}</div>`).join('')}</div>
+    <p style="color:var(--muted);font-size:13px">Records update while you play and are saved on this device.</p>
+    <button class="go" id="closeModal" style="width:100%">Back</button>`;
+  $('#modal').hidden = false;
+  $('#closeModal').onclick = ()=>{ if (typeof back==='function') back(); else $('#modal').hidden = true; };
+}
+
+// ---------- 💾 SAVE & CONTINUE ----------
+// The game saves itself every few seconds, so if the page reloads you can pick up right where you were.
+const SAVE_KEY = 'sectornations.save';
+let lastSave = 0;
+function saveGame(){
+  if (!G || G.over) return;
+  try {
+    const snap = {...G, floats: [], news: false, decMonth: G.deciding ? -1 : G.decMonth, deciding: false};
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:1, map: setupMap, DS, extra: SECTORS.slice(BASE_SECTORS), G: snap}));
+  } catch(e){}
+}
+function clearSave(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
+function loadSave(){
+  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v===1 && d.G && !d.G.over ? d : null; } catch(e){ return null; }
+}
+function continueGame(d){
+  setupMap = d.map; DS = d.DS; MID = (DS-1)/2; COLS = DS*GRID; ROWS = DS*GRID_Y;
+  SECTORS.length = BASE_SECTORS; SECTORS.push(...d.extra);
+  G = d.G; G.paused = false; G.news = false; G.last = performance.now();
+  $('#setup').hidden = true; $('#game').hidden = false;
+  resize(); setView(G.view || 'drive'); showEvent(); renderAll(true);
+  $('#pauseBtn').textContent = '⏸';
+  toast(`💾 <b>Welcome back!</b> Your game picked up in ${MONTHS[G.month]}.`);
+  requestAnimationFrame(loop);
+}
+addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', ()=>{ if (document.hidden) saveGame(); });
 
 // ---------- DRAWING ----------
 const cv = $('#map'), ctx = cv.getContext('2d');
@@ -987,14 +1386,25 @@ function draw(){
   for (let ty=y0; ty<=y1; ty++) for (let tx=x0; tx<=x1; tx++) drawTile(G.tiles[ty][tx]);
   // neighborhood labels on the road left of each HQ
   ctx.font = `900 ${Math.max(10,T*0.27)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-  SECTORS.forEach((s,i)=>{
-    const d = DISTRICTS.indexOf(i);
+  G.districts.forEach((i,d)=>{
+    if (i<0) return;
+    const s = SECTORS[i];
     const w=ctx.measureText(s.short).width+14, h=T*0.5, hqx=((d%GRID)*DS+MID)*T;
     const cx=Math.max(w/2+2, hqx - w/2 - 3), cy=(Math.floor(d/GRID)*DS+MID)*T + T/2;
     ctx.fillStyle=s.color; rr(cx-w/2, cy-h/2, w, h, h/2); ctx.fill();
     ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
     ctx.fillStyle='#111'; ctx.fillText(s.short, cx, cy+0.5);
   });
+  // 🚧 a brand new neighborhood glows for a few seconds
+  if (G.flash && G.elapsed < G.flash.until){
+    const d = G.flash.d, fx = (d%GRID)*DS*T, fy = Math.floor(d/GRID)*DS*T, pulse = 0.5 + 0.5*Math.sin(performance.now()/180);
+    ctx.fillStyle = `rgba(255,211,42,${0.15+0.2*pulse})`; ctx.fillRect(fx, fy, DS*T, DS*T);
+    ctx.strokeStyle = '#ffd32a'; ctx.lineWidth = 4 + 3*pulse; ctx.strokeRect(fx+3, fy+3, DS*T-6, DS*T-6);
+    ctx.font = `900 ${Math.max(14,T*0.6)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const w = ctx.measureText('NEW!').width + 18;
+    ctx.fillStyle = '#e84118'; rr(fx+DS*T/2-w/2, fy+T*0.2, w, T*0.85, T*0.4); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText('NEW!', fx+DS*T/2, fy+T*0.2+T*0.43);
+  }
   // night: darken, then make hotels glow
   if (night){
     ctx.fillStyle = 'rgba(8,10,40,.6)'; ctx.fillRect(0,0,COLS*T,ROWS*T);
@@ -1042,7 +1452,7 @@ function draw(){
   const label = night ? '🌙 Night' : '☀️ Day';
   ctx.fillStyle = 'rgba(12,17,30,.85)'; rr(8,8,ctx.measureText(label).width+20,30,15); ctx.fill();
   ctx.fillStyle = night ? '#c7d2ff' : '#ffd32a'; ctx.fillText(label, 18, 23.5);
-  if (G.paused && !G.over){
+  if (G.paused && !G.over && !G.news){
     ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,0,VW,VH);
     ctx.fillStyle='#fff'; ctx.font=`900 40px sans-serif`; ctx.textAlign='center'; ctx.fillText('PAUSED', VW/2, VH/2);
   }
@@ -1055,6 +1465,13 @@ function drawTile(t){
     if (t.type==='fountain'){ ctx.fillStyle='#5d6470'; ctx.fillRect(x,y,T,T); ctx.fillStyle='#7fd3f5'; ctx.beginPath(); ctx.arc(x+T/2,y+T/2,T*0.4,0,7); ctx.fill(); emoji('⛲', x+T/2, y+T/2, T*0.5); }
     else if ((t.x*7+t.y*3)%3===0) emoji('🌳', x+T/2, y+T/2, T*0.55);
     else if ((t.x+t.y)%4===0) emoji('🌼', x+T/2, y+T/2, T*0.3);
+    return;
+  }
+  if (t.type==='site'){
+    ctx.fillStyle = '#b08a5a'; ctx.fillRect(x,y,T,T);
+    ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(x+2,y+2,T-4,T-4);
+    if ((t.x+t.y*2)%3===0) emoji('🚧', x+T/2, y+T/2, T*0.42);
+    else if ((t.x*3+t.y)%5===0) emoji('🏗️', x+T/2, y+T/2, T*0.42);
     return;
   }
   if (t.type==='road'){
@@ -1087,12 +1504,17 @@ function drawTile(t){
       ctx.fillStyle = '#ffffff'; rr(x+3,y+3,T-6,T-6,T*0.18); ctx.fill();
       ctx.strokeStyle = o.color; ctx.lineWidth = Math.max(2,T*0.09); rr(x+3,y+3,T-6,T-6,T*0.18); ctx.stroke();
       emoji(t.b.kind==='house' ? '🏠' : s.emoji, x+T/2, y+T/2+1, T*0.5);
+      if (t.b.level>1){
+        ctx.fillStyle = '#ffd32a'; rr(x+3,y+3,T*0.42,T*0.26,T*0.1); ctx.fill();
+        ctx.fillStyle = '#4a3500'; ctx.font = `900 ${T*0.2}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(t.b.level===4 ? 'MAX' : 'L'+t.b.level, x+3+T*0.21, y+3+T*0.14);
+      }
       if (t.b.owner===0 && t.b.till>0){
         ctx.fillStyle = '#ffd32a'; ctx.beginPath(); ctx.arc(x+T-7,y+7,T*0.13,0,7); ctx.fill();
         ctx.fillStyle='#4a3500'; ctx.font=`bold ${T*0.18}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('$',x+T-7,y+7.5);
       }
       if (t.b.mortgaged){ ctx.fillStyle='rgba(120,120,130,.55)'; rr(x+3,y+3,T-6,T-6,T*0.18); ctx.fill(); emoji('🔒', x+T-9, y+T-9, T*0.3); }
-      if (ev('storm') && t.b.kind==='company' && t.b.sector===G.stormSector){ ctx.globalAlpha=.8; emoji('🌪️', x+8, y+T-8, T*0.3); ctx.globalAlpha=1; }
+      if (ev('storm') && t.b.kind==='company' && base(t.b.sector)===G.stormSector){ ctx.globalAlpha=.8; emoji('🌪️', x+8, y+T-8, T*0.3); ctx.globalAlpha=1; }
     }
   }
 }
@@ -1158,7 +1580,7 @@ function renderAll(force){
 
   const t = G.tiles[me.ty][me.tx];
   const moving = me.path.length>0;
-  const pk = [t.sector>=0?spotsLeftFor(me,t.sector):0, me.tx,me.ty,moving,me.sleep>0,canBuild(me,t,'company'),canBuild(me,t,'house'),SHARE_OPTS.map(o=>canBuyShares(me,t.sector,o.units)).join(),me.mods.cheap,t.b?[t.b.owner,t.b.kind,t.b.cost,t.b.mortgaged,t.b.askedMonth,t.b.mortgaged?me.cash>=buyBackCost(t.b):0].join():'-',JSON.stringify(G.shares[t.sector]),G.month].join('|');
+  const pk = [t.sector>=0?spotsLeftFor(me,t.sector):0, me.tx,me.ty,moving,me.sleep>0,canBuild(me,t,'company'),canBuild(me,t,'house'),SHARE_OPTS.map(o=>canBuyShares(me,t.sector,o.units)).join(),me.mods.cheap,t.b?[t.b.owner,t.b.kind,t.b.cost,t.b.mortgaged,t.b.askedMonth,t.b.mortgaged?me.cash>=buyBackCost(t.b):0].join():'-',JSON.stringify(G.shares[t.sector]),G.month,t.type,t.b?[t.b.level,canUpgrade(me,t),takeoverBlock(me,t)].join():'',t.sector>=0?priceOf(t.sector):0].join('|');
   if (force || pk!==lastPanelKey){ lastPanelKey=pk; renderPanel(me, t, moving); }
   const rt = Math.round(remoteTotal(me));
   const tk = [nationOwner(TECH)?nationOwner(TECH).id:'-', nationOwner(BANK)?nationOwner(BANK).id:'-', me.avoidTolls, me.loans, me.cash>=LOAN, Math.floor(rt/25), G.event.id, G.paused, G.month, dealsText(me).join()].join('|');
@@ -1171,16 +1593,20 @@ function renderPanel(me, t, moving){
   if (me.sleep){ P.innerHTML = `<h3>💤 Staying at ${me.sleptAt}'s hotel</h3><p>You drove past it at night, so you had to check in. Back on the road in a moment...</p>`; return; }
   if (moving){ P.innerHTML = `<h3>🚗 Driving...</h3><p>Tap somewhere else to change where you're going, or tap 🗺️ to see the whole city.</p>`; return; }
   let h = '';
-  if (t.type==='park' || t.type==='fountain'){
+  if (t.type==='site' || (t.type==='road' && t.sector<0)){
+    const nx = nextOpening();
+    h = `<h3>🚧 Construction zone</h3><p>The city is building a brand new neighborhood here. ${nx!==undefined?`It opens in <b style="color:var(--gold)">${MONTHS[nx]}</b>.`:''} Nobody knows which sector it will be until it opens, so save some money!</p><p>🏗️ When it opens, everyone who owns part of <b>Housing</b> gets paid for building it, and every Construction Co. gets a bonus.</p>`;
+  } else if (t.type==='park' || t.type==='fountain'){
     h = `<h3>🌳 A park</h3><p>Nothing to buy here yet. This space is saved for new sectors in the future!</p>`;
   } else if (t.type==='road'){
     h = `<h3>On the road in ${s.name}</h3><p>Tap the map to drive. Every 2 steps cost $1 of gas, paid to Transportation owners.</p>`;
   } else if (t.type==='hq'){
     const sold = unitsSold(t.sector), avail = UNITS - sold;
-    h = `<h3>🏛️ ${s.name} Headquarters</h3>${nationOwner(t.sector)?`<p style="color:var(--gold)"><b>👑 ${nationOwner(t.sector)===me?'Your':nationOwner(t.sector).name+"'s"} Sector Nation</b></p>`:''}<p>${s.earn} Own all of it to become a 👑 Sector Nation: collect <b style="color:var(--gold)">double</b>, use it for free, and nobody else can build here!</p><p style="color:var(--gold)">👑 <b>Special power:</b> ${POWERS[t.sector]}</p>${shareBar(t.sector)}
-         <p>Whole sector price: <b style="color:#fff">${money(s.price)}</b>. ${avail===0?'Sold out!':`${fracLabel(avail)==='the whole sector'?'All of it':fracLabel(avail)} is still for sale.`}</p>
-         <div class="row">${SHARE_OPTS.filter(o=>o.units<avail).map(o=>`<button class="buy" data-share="${o.units}" ${canBuyShares(me,t.sector,o.units)?'':'disabled'}>Buy ${o.label}<br><small>${money(s.price*o.units/UNITS)}</small></button>`).join('')}
-           ${avail>0?`<button class="buy" data-share="${avail}" ${canBuyShares(me,t.sector,avail)?'':'disabled'}>${avail===UNITS?'Buy All':`Buy the rest (${fracLabel(avail)})`}<br><small>${money(s.price*avail/UNITS)}</small></button>`:''}</div>
+    h = `<h3>🏛️ ${s.name} Headquarters</h3>${nationOwner(t.sector)?`<p style="color:var(--gold)"><b>👑 ${nationOwner(t.sector)===me?'Your':nationOwner(t.sector).name+"'s"} Sector Nation</b></p>`:''}<p>${s.earn} Own all of it to become a 👑 Sector Nation: collect <b style="color:var(--gold)">double</b>, use it for free, and nobody else can build here!</p><p style="color:var(--gold)">👑 <b>Special power:</b> ${powerOf(t.sector)}</p>${shareBar(t.sector)}
+         <p>Whole sector price: <b style="color:#fff">${money(priceOf(t.sector))}</b> ${(()=>{const c=priceChange(t.sector); return c>0?`<b style="color:var(--green)">▲${c}% this month</b>`:c<0?`<b style="color:#ff6b81">▼${-c}% this month</b>`:'';})()}. ${avail===0?'Sold out!':`${fracLabel(avail)==='the whole sector'?'All of it':fracLabel(avail)} is still for sale.`}</p>
+         <div class="row">${SHARE_OPTS.filter(o=>o.units<avail).map(o=>`<button class="buy" data-share="${o.units}" ${canBuyShares(me,t.sector,o.units)?'':'disabled'}>Buy ${o.label}<br><small>${money(priceOf(t.sector)*o.units/UNITS)}</small></button>`).join('')}
+           ${avail>0?`<button class="buy" data-share="${avail}" ${canBuyShares(me,t.sector,avail)?'':'disabled'}>${avail===UNITS?'Buy All':`Buy the rest (${fracLabel(avail)})`}<br><small>${money(priceOf(t.sector)*avail/UNITS)}</small></button>`:''}</div>
+         ${(G.shares[t.sector][me.id]||0) ? `<p style="margin:10px 0 6px"><b style="color:var(--text)">📈 Sell your shares</b> at today's price (you own ${fracLabel(G.shares[t.sector][me.id])}):</p><div class="row">${[...SHARE_OPTS.filter(o=>o.units<G.shares[t.sector][me.id]), {label:'all', units:G.shares[t.sector][me.id]}].map(o=>`<button data-sellshare="${o.units}">Sell ${o.label}<br><small>+${money(priceOf(t.sector)*o.units/UNITS)}</small></button>`).join('')}</div>` : ''}
          ${spotsText(me, t.sector)}
          ${nationHint(me, t.sector)}`;
   } else if (!t.b){
@@ -1200,14 +1626,19 @@ function renderPanel(me, t, moving){
     h = t.b.kind==='house'
       ? `<h3>🏠 Your house</h3><p>Pays you ${money(HOUSE.rent)} rent a month, on 4 paydays. Anyone driving through pays you ${money(HOUSE.toll)}.</p>
          <div class="row"><button class="buy" data-sell="1">💵 Sell house<br><small>Get all ${money(t.b.cost)} back</small></button>${mort}</div>`
-      : `<h3>${s.emoji} Your ${s.company}</h3><p>Earns about ${money(s.income)} a month, paid into its 💰 cash box on 4 paydays. If you're parked here on payday, it goes straight to you. Anyone driving through pays you ${money(COMPANY_TOLL)}. You paid ${money(t.b.cost)}.</p>
+      : `<h3>${s.emoji} Your ${s.company}${t.b.level>1?` <span style="color:var(--gold)">${LEVELS[t.b.level].badge} ${LEVELS[t.b.level].name}</span>`:''}</h3>
+         ${t.b.level<4 ? `<div class="row" style="margin-bottom:8px"><button class="go" data-upgrade="1" ${canUpgrade(me,t)?'':'disabled'}>${LEVELS[t.b.level+1].badge} Upgrade to ${LEVELS[t.b.level+1].name}<br><small>${money(upgradeCost(t))} · earns ~${money(s.income*LEVELS[t.b.level+1].earn)}/month · 10% goes to 🏗️ Construction</small></button></div>` : `<p style="color:var(--gold)"><b>🏙️ It's a Skyscraper!</b> As big as it gets.</p>`}
+         <p>Earns about ${money(s.income*LEVELS[t.b.level||1].earn)} a month, paid into its 💰 cash box on 4 paydays. If you're parked here on payday, it goes straight to you. Anyone driving through pays you ${money(tollFor(t.b))}. You've put ${money(t.b.cost)} into it. Careful: a rival can take it over by paying you ${money(takeoverPrice(t.b))}.</p>
          ${G.players[1] ? (t.b.askedMonth===G.month
             ? `<p><b>Richie already said no this month.</b> Ask again next month.</p>`
             : `<p style="margin-bottom:6px"><b style="color:var(--text)">🤝 Offer it to Richie</b> (he can say no):</p><div class="row">${OFFERS.map((o,i)=>`<button class="buy" data-offer="${i}">${o.label}<br><small>${money(t.b.cost*o.mult)}</small></button>`).join('')}</div>`) : ''}
          <div class="row" style="margin-top:8px">${mort}</div>`;
   } else {
     const o = G.players[t.b.owner];
-    h = `<h3><span class="dot" style="background:${o.color}"></span>${o.name}'s ${t.b.kind==='house'?'house':s.company}</h3><p>You paid a toll to get here. Try "Avoid tolls" next time.</p>`;
+    const why = takeoverBlock(me, t), lvl = t.b.level>1 ? ` <span style="color:var(--gold)">${LEVELS[t.b.level].badge} ${LEVELS[t.b.level].name}</span>` : '';
+    h = `<h3><span class="dot" style="background:${o.color}"></span>${o.name}'s ${t.b.kind==='house'?'house':s.company}${lvl}</h3><p>You paid a toll to get here. Try "Avoid tolls" next time.</p>
+         <div class="row"><button class="buy" data-takeover="1" ${why?'disabled':''}>💼 Take it over<br><small>Pay ${o.name} ${money(takeoverPrice(t.b))} (double its value). It's yours, even if ${o.name} says no.</small></button></div>
+         ${why && !why.startsWith('You need') ? `<p style="color:var(--muted)">${why}</p>` : ''}`;
   }
   P.innerHTML = h;
   P.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>{ build(me,t,b.dataset.build); renderAll(true); });
@@ -1216,6 +1647,9 @@ function renderPanel(me, t, moving){
   P.querySelectorAll('[data-buyback]').forEach(b=>b.onclick=()=>{ buyBack(me,t); renderAll(true); });
   P.querySelectorAll('[data-offer]').forEach(b=>b.onclick=()=>{ offerToRichie(me,t,OFFERS[+b.dataset.offer]); renderAll(true); });
   P.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>{ buyShares(me,t.sector,+b.dataset.share); renderAll(true); });
+  P.querySelectorAll('[data-sellshare]').forEach(b=>b.onclick=()=>{ sellShares(me,t.sector,+b.dataset.sellshare); renderAll(true); });
+  P.querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=()=>{ upgrade(me,t); renderAll(true); });
+  P.querySelectorAll('[data-takeover]').forEach(b=>b.onclick=()=>{ takeover(me,t); renderAll(true); });
 }
 
 function shareBar(s){
@@ -1251,10 +1685,27 @@ function showSectors(){
   $('#modalBox').innerHTML = `<h2>📊 Who owns the sectors</h2>` + SECTORS.map((s,i)=>{
     const own = Object.entries(G.shares[i]).map(([pid,u])=>`<span class="dot" style="background:${G.players[pid].color}"></span>${G.players[pid].name} ${fracLabel(u)==='the whole sector'?'100%':fracLabel(u)}`).join(' &nbsp; ') || '<span style="color:var(--muted)">Nobody yet</span>';
     let count=0; forTiles(t=>{ if(t.b && t.b.kind==='company' && t.b.sector===i) count++; });
-    return `<div class="sectorRow"><b>${s.emoji} ${s.name}</b>${nationOwner(i)?` <b style="color:var(--gold)">👑 ${nationOwner(i).name}'s Sector Nation (collects 2x)</b>`:''} <small style="color:var(--muted)">· whole sector ${money(s.price)} · ${count} ${s.company}${count===1?'':'s'}</small>${shareBar(i)}<div style="font-size:14px">${own}</div><div style="font-size:13px;color:var(--muted);margin-top:4px">${s.earn}</div><div style="font-size:13px;color:var(--gold);margin-top:2px">👑 ${POWERS[i]}</div></div>`;
+    return `<div class="sectorRow"><b>${s.emoji} ${s.name}</b>${nationOwner(i)?` <b style="color:var(--gold)">👑 ${nationOwner(i).name}'s Sector Nation (collects 2x)</b>`:''} <small style="color:var(--muted)">· whole sector ${money(priceOf(i))}${(()=>{const c=priceChange(i); return c>0?` <span style="color:var(--green)">▲${c}%</span>`:c<0?` <span style="color:#ff6b81">▼${-c}%</span>`:'';})()} · ${count} ${s.company}${count===1?'':'s'}</small>${shareBar(i)}<div style="font-size:14px">${own}</div><div style="font-size:13px;color:var(--muted);margin-top:4px">${s.earn}</div><div style="font-size:13px;color:var(--gold);margin-top:2px">👑 ${POWERS[i]}</div></div>`;
   }).join('') + `<button class="go" id="closeModal" style="width:100%;margin-top:10px">Back to the city</button>`;
   $('#modal').hidden = false;
   $('#closeModal').onclick = ()=>{ $('#modal').hidden = true; G.paused = wasPaused; G.last = performance.now(); };
+}
+
+// 📣 BIG NEWS: a giant announcement that pauses the game for a moment. Tap to keep playing.
+let newsTimer = null;
+function bigNews({tag, emoji, title, sub, money: moneyLine}){
+  document.querySelector('.bignews')?.remove();
+  const wasPaused = G.paused; G.paused = true; G.news = true;
+  const el = document.createElement('div'); el.className = 'bignews';
+  el.innerHTML = `<div class="bigcard">
+    <span class="bnSpark" style="top:-14px;left:-10px">✨</span><span class="bnSpark" style="top:-14px;right:-10px">🎉</span>
+    <span class="bnSpark" style="bottom:-14px;left:-10px">🎉</span><span class="bnSpark" style="bottom:-14px;right:-10px">✨</span>
+    <span class="bnTag">${tag}</span><div class="bnEmoji">${emoji}</div><h2>${title}</h2><div class="bnSub">${sub}</div>
+    ${moneyLine ? `<div class="bnMoney">${moneyLine}</div>` : ''}<div class="bnTap">Tap anywhere to keep playing</div></div>`;
+  document.body.appendChild(el);
+  const close = ()=>{ clearTimeout(newsTimer); el.remove(); G.news = false; if (!G.over){ G.paused = wasPaused; G.last = performance.now(); } renderAll(true); };
+  el.onclick = close;
+  clearTimeout(newsTimer); newsTimer = setTimeout(close, 6000);
 }
 
 let toastTimer = null;
@@ -1267,17 +1718,27 @@ function toast(html){
 
 function endGame(){
   settleLater(true);
-  G.over = true;
+  G.over = true; clearSave();
   const rows = G.players.map(p=>({p, w:worth(p)})).sort((a,b)=>b.w-a.w);
   const won = rows[0].p.id===0;
+  const news = recordGame(won), me = G.players[0];
   const medals = ['🥇','🥈','🥉','4.','5.'];
+  const showEnd = ()=>{
   $('#modalBox').innerHTML = `<div class="end"><h2>${won?'🎉 You are the richest in the city!':`🏆 ${rows[0].p.name} wins this year`}</h2>
     <p style="color:var(--muted)">${won?'Richie is NOT happy.':'Try a different strategy next year!'}</p>
     <table class="podium">${rows.map((r,i)=>`<tr><td>${medals[i]}</td><td><span class="dot" style="background:${r.p.color}"></span>${r.p.name}${nationsOf(r.p)?' '+'👑'.repeat(nationsOf(r.p)):''}</td><td style="text-align:right">${money(r.w)}</td></tr>`).join('')}</table>
-    <div class="row" style="margin-top:14px"><button class="go" id="again">Play again</button><button id="menu">Menu</button></div></div>`;
+    <div class="recGrid" style="margin-top:10px">
+      <div><b>${money(me.earned||0)}</b>💵 you earned this year</div>
+      ${G.target ? `<div><b>${G.targetHit?'✅ Yes!':'❌ Not yet'}</b>🎯 goal: ${short$(G.target)}</div>` : ''}
+    </div>
+    ${news.map(n=>`<p style="color:var(--gold);font-weight:800;margin:4px 0">${n}</p>`).join('')}
+    <div class="row" style="margin-top:14px"><button class="go" id="again">Play again</button><button id="endRecords">🏆 My records</button><button id="menu">Menu</button></div></div>`;
   $('#modal').hidden = false;
-  $('#again').onclick = ()=>{ $('#modal').hidden=true; newGame(); };
-  $('#menu').onclick = ()=>{ $('#modal').hidden=true; $('#game').hidden=true; $('#setup').hidden=false; G=null; };
+  $('#again').onclick = ()=>{ $('#modal').hidden=true; newGame(); startRecords(); };
+  $('#endRecords').onclick = ()=>showRecords(showEnd);
+  $('#menu').onclick = ()=>{ $('#modal').hidden=true; $('#game').hidden=true; $('#setup').hidden=false; G=null; showGoal(); };
+  };
+  showEnd();
 }
 
 $('#pauseBtn').onclick = ()=>{ if(!G||G.over) return; G.paused=!G.paused; G.last=performance.now(); $('#pauseBtn').textContent = G.paused?'▶':'⏸'; renderAll(true); };
@@ -1299,7 +1760,41 @@ const showMap = ()=>{ $('#mapInfo').textContent = MAPS[setupMap].info; };
 setupPick('mapPick', v=>{ setupMap=v; showMap(); }, setupMap); showMap();
 try { const n = localStorage.getItem('moneycity.name'); if (n) $('#nameIn').value = n; } catch(e){}
 function trackPlay(){ if(trackPlay.done) return; trackPlay.done=1; try{ const go=()=>window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'/games/sector-nations/play',title:'Sector Nations: someone started playing'}); if(window.goatcounter&&window.goatcounter.count) go(); else setTimeout(go,3000); }catch(e){} }
-$('#startBtn').onclick = ()=>{ trackPlay(); newGame(); };
+$('#startBtn').onclick = ()=>{ trackPlay(); clearSave(); newGame(); startRecords(); };
+$('#recBtn').onclick = ()=>{
+  if (!G || G.over) return;
+  liveRecords();
+  const wasPaused = G.paused; G.paused = true;
+  showRecords(()=>{ $('#modal').hidden = true; G.paused = wasPaused; G.last = performance.now(); });
+};
+$('#goalBar').onclick = ()=>{ if (G && !G.over) goalMenu(); };
+$('#recordsBtn').onclick = ()=>showRecords();
+{ const best = getRecords().best[setupDiff]; if (best) $('#beatBest').hidden = false; }
+const showGoal = ()=>{
+  const best = getRecords().best[setupDiff];
+  $('#beatBest').hidden = !best;
+  $('#goalInfo').textContent = setupGoal===-1 ? `Beat your best ${DIFFS[setupDiff].name} game: be worth more than ${money(best||0)}.`
+    : setupGoal ? `Be worth ${money(setupGoal)} by the end of the year. A bar at the top shows how close you are.`
+    : 'Pick a goal to see a progress bar while you play.';
+};
+setupPick('goalPick', v=>{ setupGoal=v; $('#goalIn').value=''; showGoal(); }, setupGoal); showGoal();
+$('#goalIn').oninput = ()=>{
+  const v = parseMoney($('#goalIn').value), typed = $('#goalIn').value.trim();
+  document.querySelectorAll('#goalPick button').forEach(x=>x.classList.remove('sel'));
+  if (v){ setupGoal = v; showGoal(); return; }
+  setupGoal = 0;
+  if (typed) $('#goalInfo').textContent = 'Type a number, like 75000 or 75k.';
+  else { document.querySelector('#goalPick [data-v="0"]').classList.add('sel'); showGoal(); }
+};
+document.querySelectorAll('#diffPick button').forEach(b=>b.addEventListener('click', ()=>{ if (setupGoal===-1 && !getRecords().best[setupDiff]){ setupGoal=0; document.querySelector('#goalPick [data-v="0"]').click(); } showGoal(); }));
+{ const saved = loadSave();
+  if (saved){
+    const me = saved.G.players[0];
+    $('#continueBtn').hidden = false;
+    $('#continueBtn').innerHTML = `💾 Continue your game<br><small style="font-size:14px">${MONTHS[saved.G.month]} · ${money(me.cash)} cash · ${Math.max(0,Math.ceil((saved.G.total-saved.G.elapsed)/60))} min left</small>`;
+    $('#continueBtn').onclick = ()=>continueGame(saved);
+    $('#startBtn').textContent = '▶ New game';
+  } }
 
 // test hook
 window.__mc = { get G(){return G;}, newGame, endMonth, worth, payToSector, driveTo, build, payday, enterTile };
