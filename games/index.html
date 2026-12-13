@@ -141,6 +141,8 @@
   .plays { margin-left: 8px; font-family: "Special Elite", "Courier New", monospace; font-size: .95rem; color: var(--green); }
 
   /* Dragon Kingdom: knightly blackletter title over its cover art */
+  .mc-title { position:absolute; left:0; right:0; top:6%; text-align:center; font-family:"Young Serif", Georgia, serif; font-size:clamp(1.5rem, 3.2vw, 2.2rem); line-height:1; color:#ffe9b0; text-shadow:0 2px 0 #3a2a14, 0 0 16px rgba(0,0,0,.7); pointer-events:none; font-weight:400; }
+  .mc-title small { display:block; font-size:.5em; letter-spacing:.08em; margin-bottom:4px; color:#f0d9a8; }
   .dk-title { position:absolute; left:0; right:0; top:5%; text-align:center; font-family:"UnifrakturCook", "Young Serif", Georgia, serif; font-weight:700;
     font-size:clamp(1.5rem, 3.2vw, 2.2rem); line-height:1; white-space:nowrap; color:#f5c542; text-shadow:2px 2px 0 #7a1f1a, 0 0 14px rgba(0,0,0,.35); pointer-events:none; }
 .tte-title { position:absolute; left:0; right:0; top:6%; text-align:center; font-family:"Young Serif", Georgia, serif; font-size:clamp(1.6rem, 3.4vw, 2.3rem); line-height:1; color:#FFF6EA; text-shadow:0 2px 0 #7a4a1a, 0 0 14px rgba(0,0,0,.3); pointer-events:none; font-weight:400; }
@@ -181,6 +183,13 @@
     <section aria-label="George's games">
       <div class="shelf">
         <article class="cart">
+          <a class="screen play" href="/games/mammoth-cave/"><b class="mc-title"><small>Lost in</small>Mammoth Cave</b><img src="/games/mammoth-cave.jpg" alt="Lost in Mammoth Cave: a flashlight beam lights up layered limestone walls, a pile of fallen rock slabs and a dusty cave floor" width="1200" height="900"><span>&#9654; Play</span></a>
+          <h3>Lost in Mammoth Cave</h3>
+          <p class="made"><span class="stamp">MADE DEC 2026</span> <span class="plays" id="mc-plays" hidden></span></p>
+          <p>You climb down into Mammoth Cave, the biggest cave on Earth, to map it. Then the path behind you caves in and the lights go out. Your flashlight is your eyes. Explore twisty tunnels, climb hills, find secret tunnels and a hidden upper level, dig for fossils with a pickaxe, and find your way out. Map the cave to earn coins, sell your treasures, and buy gear for the next cave. Answer park ranger questions about the real Mammoth Cave, team up with another explorer on the walkie-talkie, and watch out for cave-ins and floods! Each cave is different every time.</p>
+          <p><b>How to play:</b> arrow keys or WASD to walk, R and F to look up and down. On a tablet, hold the arrow buttons or drag on the cave to look around. Your game saves on this device.</p>
+        </article>
+        <article class="cart">
           <a class="screen play" href="/games/sector-nations/"><b class="sn-title"><i>Sector</i> <em>Nations</em></b><img src="/games/sector-nations.jpg" alt="Sector Nations: a busy city seen from above, with colorful neighborhoods, roads, and little cars driving between houses and companies" width="1200" height="900"><span>&#9654; Play</span></a>
           <h3>Sector Nations</h3>
           <p class="made"><span class="stamp">MADE NOV 2026</span> <span class="plays" id="sn-plays" hidden></span></p>
@@ -218,6 +227,7 @@
     </div>
   </footer>
 <script>
+fetch('https://georgekling.goatcounter.com/counter/'+encodeURIComponent('/games/mammoth-cave/play')+'.json').then(r=>r.ok?r.json():null).then(d=>{const el=document.getElementById('mc-plays');if(!d||!d.count||!el)return;el.textContent=d.count==1?'Played once':'Played '+d.count+' times';el.hidden=false}).catch(()=>{});
 fetch('https://georgekling.goatcounter.com/counter/'+encodeURIComponent('/games/sector-nations/play')+'.json').then(r=>r.ok?r.json():null).then(d=>{const el=document.getElementById('sn-plays');if(!d||!d.count||!el)return;el.textContent=d.count==1?'Played once':'Played '+d.count+' times';el.hidden=false}).catch(()=>{});
 fetch('https://georgekling.goatcounter.com/counter/'+encodeURIComponent('/games/monster-island/play')+'.json').then(r=>r.ok?r.json():null).then(d=>{const el=document.getElementById('mi-plays');if(!d||!d.count||!el)return;el.textContent=d.count==1?'Played once':'Played '+d.count+' times';el.hidden=false}).catch(()=>{});
 fetch('https://georgekling.goatcounter.com/counter/'+encodeURIComponent('/games/through-the-eyes/play')+'.json').then(r=>r.ok?r.json():null).then(d=>{const el=document.getElementById('tte-plays');if(!d||!d.count||!el)return;el.textContent=d.count==1?'Played once':'Played '+d.count+' times';el.hidden=false}).catch(()=>{});

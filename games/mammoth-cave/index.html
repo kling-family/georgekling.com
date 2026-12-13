@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lost in Mammoth Cave | George K Games</title>
+<meta name="description" content="The lights go out and the path caves in. Find your way out of the biggest cave on Earth, map it, and earn coins. A game by George.">
+<meta property="og:title" content="Lost in Mammoth Cave">
+<meta property="og:description" content="Trapped in the biggest cave on Earth with just a flashlight. Map the cave and find your way out. A game by George.">
+<meta property="og:image" content="https://georgekling.com/games/mammoth-cave.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script data-goatcounter="https://georgekling.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>body,button,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* VOICE: spooky but fun adventure for a 10-year-old explorer
+   IDEA: first-person cave walk where your flashlight is your eyes
+   PICTURE: the live cave view, lit only by your beam, glow stick or daylight
+   COLOUR and TYPE: cave black, limestone tan, lamp gold, water teal; Bitter like park signs, Atkinson for reading
+   LAYOUT: view first, then walking pad and what you notice; gear, map and backpack beside or below */
+:root{color-scheme:dark;--bg:#120e0b;--rock:#231b15;--ink:#efe4d2;--dim:#a89a86;--lamp:#ffd27a;--water:#62c1c1;--red:#ff7a6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bitter,Georgia,serif;margin:0;line-height:1.05;text-wrap:balance}
+.wrap{max-width:1180px;margin:0 auto;padding:16px max(4vw,12px) 40px}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+header h1{font-size:clamp(26px,5vw,40px);color:var(--lamp);font-weight:800}
+.seed{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--dim);font-size:15px}
+.seed input{width:96px;font:16px "Atkinson Hyperlegible";padding:9px 10px;border-radius:10px;border:1px solid #4a3c30;background:var(--rock);color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.viewwrap{position:relative;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #33281f;aspect-ratio:16/10;touch-action:none;user-select:none;-webkit-user-select:none}
+#view{display:block;width:100%;height:100%;cursor:grab}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,58px);gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin:14px 0 4px}
+button{font:700 17px "Atkinson Hyperlegible",sans-serif;min-height:46px;padding:10px 16px;border-radius:14px;border:1px solid #5b4936;background:#2b2119;color:var(--ink);cursor:pointer;text-align:left}
+button:hover{background:#3a2c20}button:focus-visible,input:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+button small{display:block;font-weight:400;font-size:14px;color:var(--dim)}
+.digrow{display:flex;gap:10px;align-items:center}
+#dig,#echo{min-width:150px}
+.pad button{text-align:center;font-size:24px;padding:0;touch-action:none}
+.pad button.lk{font-size:13px;line-height:1.1}
+.pad button.on{background:var(--lamp);color:#241708}
+button.go{background:var(--lamp);color:#241708;border-color:var(--lamp)}button.go small{color:#5a4020}
+button:disabled{opacity:.6;cursor:default}
+#act{max-width:340px}
+.tell{margin-top:10px}
+.tell h2{font-size:clamp(26px,4vw,36px);margin:6px 0 8px}
+.desc{font-size:18px;max-width:64ch;margin:0}
+.air{margin-top:8px;color:var(--water);font-weight:700}
+.log{margin-top:12px;display:grid;gap:6px;font-size:16px}
+.log p{margin:0;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05)}
+.log p.good{color:var(--lamp)}.log p.bad{color:var(--red)}
+.how{color:var(--dim);font-size:15px;margin:6px 0 0}
+.panel{background:var(--rock);border:1px solid #33281f;border-radius:18px;padding:16px 18px;margin-bottom:16px}
+.panel h3{font-size:20px;margin-bottom:10px;color:var(--lamp)}
+.bar{margin:8px 0}.bar .lab{display:flex;justify-content:space-between;font-size:15px}
+.track{height:12px;border-radius:8px;background:#0d0a08;overflow:hidden}
+.fill{height:100%;border-radius:8px;transition:width .3s}
+#map{display:block;width:100%;max-width:330px;aspect-ratio:1;margin:0 auto;image-rendering:pixelated;background:#0d0a08;border-radius:10px}
+.maptabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;justify-content:center}.maptabs button{font-size:14px;min-height:40px;padding:6px 10px}
+.bag{display:flex;flex-wrap:wrap;gap:8px}
+.bag button{font-size:15px;min-height:44px;padding:8px 12px;display:flex;gap:10px;align-items:center}
+.ic{width:34px;height:34px;image-rendering:pixelated;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border-radius:10px;padding:4px 8px 4px 4px;font-size:14px;color:var(--ink)}.chip .ic{width:26px;height:26px}
+.empty{color:var(--dim);font-size:15px;margin:0}
+.treas{font-size:15px;color:var(--dim);margin:10px 0 0}
+.end{position:absolute;inset:0;background:rgba(11,8,6,.9);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:clamp(16px,5vw,44px);animation:endIn .6s 1.2s both}
+.end h2{color:var(--lamp);font-size:clamp(28px,5vw,44px)}.end p{margin:0}
+.end .row{display:flex;flex-wrap:wrap;gap:10px}
+@keyframes endIn{from{opacity:0}to{opacity:1}}
+.screen{background:radial-gradient(ellipse at 50% 0,rgba(255,210,122,.16),transparent 60%),var(--rock);border:1px solid #33281f;border-radius:22px;padding:clamp(20px,4vw,40px);margin-bottom:16px}
+.screen h2{font-size:clamp(32px,6vw,52px);color:var(--lamp);margin-bottom:14px}
+.screen h3{font-size:22px;color:var(--lamp);margin:24px 0 10px}
+.screen p{max-width:64ch;font-size:18px;margin:0 0 12px}
+.kicker{color:var(--dim);font-size:16px;margin:0 0 6px}
+.coins{display:inline-flex;align-items:center;gap:8px;font:800 22px Bitter,Georgia,serif;color:var(--lamp)}
+.coin{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c4,#e8b23c 55%,#a8761c);display:inline-block;flex:none}
+.wearrow{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;align-items:center;margin:8px 0}.wearopts{display:flex;flex-wrap:wrap;gap:8px}.wearopts button{display:flex;gap:8px;align-items:center;min-height:48px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.shop button{display:flex;flex-direction:column;gap:2px;min-height:76px}
+.shop .ic{width:46px;height:46px;margin-bottom:4px}
+.shop button .pr{color:var(--lamp);font-size:15px;margin-top:auto}
+.res{display:grid;gap:6px;margin:6px 0 18px;max-width:520px}
+.res div{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05)}
+.res b{color:var(--lamp);white-space:nowrap}
+.big{font-size:20px;padding:14px 22px;margin-top:20px}
+.hud{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:16px;color:var(--dim)}
+[hidden]{display:none!important}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(8,6,4,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.mbox{background:var(--rock);border:1px solid #4a3c30;border-radius:20px;padding:clamp(18px,4vw,32px);max-width:640px;width:100%;max-height:100%;overflow:auto}
+.mbox h2{font-size:clamp(24px,4.5vw,34px);margin-bottom:14px}
+.mbox p{margin:0 0 12px}
+.opts{display:grid;gap:8px;margin:6px 0 14px}
+.opts button{font-size:18px}
+.ok{color:#9fd07a}.no{color:var(--red)}
+.book{display:grid;grid-template-columns:1fr 1fr;max-width:820px;width:100%;perspective:1400px;filter:drop-shadow(0 18px 30px rgba(0,0,0,.6))}
+.pg{background:linear-gradient(90deg,#efe0bd,#f7ecd2 12%,#f7ecd2 88%,#e9d7ae);color:#3b2a18;padding:clamp(16px,3vw,30px);font:17px/1.55 Georgia,serif;min-height:320px}
+.pg h3{font:800 22px Bitter,Georgia,serif;color:#7a3e12;margin:0 0 10px}
+.pg .kicker{color:#8a6a40;font:700 14px "Atkinson Hyperlegible",sans-serif}
+.pg.left{border-radius:14px 0 0 14px;box-shadow:inset -14px 0 18px -12px rgba(80,50,20,.45)}
+.pg.right{border-radius:0 14px 14px 0;box-shadow:inset 14px 0 18px -12px rgba(80,50,20,.45);transform-origin:left center;animation:turn .8s ease-out both}
+.pg .ans{font:800 22px Bitter,Georgia,serif;color:#2a5a2a}
+.pg .q{font-style:italic}
+@keyframes turn{from{transform:rotateY(-110deg)}to{transform:rotateY(0)}}
+@media(max-width:640px){.book{grid-template-columns:1fr}.pg.left{border-radius:14px 14px 0 0}.pg.right{border-radius:0 0 14px 14px;transform-origin:top center;animation-name:turn2}.pg{min-height:0}}
+@keyframes turn2{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
+@media(prefers-reduced-motion:reduce){.pg.right{animation:none}}
+.bookwrap .note{background:var(--rock);margin:0;padding:10px 16px;border-radius:12px;font-weight:700}
+.bookwrap{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:820px}
+.log p.radio{color:#9cc9ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <h1>Lost in Mammoth Cave</h1>
+  <div class="hud"><span id="lvl"></span><span class="coins"><span class="coin"></span><span id="coinTop">0</span></span><button id="music">Music: on</button><button id="reset">Start over</button></div>
+ </header>
+ <section class="screen" id="screen" hidden></section>
+ <div class="grid" id="game">
+  <main>
+   <div class="viewwrap" id="vw"><canvas id="view" aria-label="Your view of the cave"></canvas></div>
+   <div class="controls">
+    <div class="pad" id="pad">
+     <button data-k="lookup" aria-label="Look up" class="lk">Look<br>up</button><button data-k="up" aria-label="Walk forward">▲</button><button data-k="lookdown" aria-label="Look down" class="lk">Look<br>down</button>
+     <button data-k="left" aria-label="Turn left">◀</button><button data-k="down" aria-label="Walk back">▼</button><button data-k="right" aria-label="Turn right">▶</button>
+    </div>
+    <button id="echo" hidden><span class="digrow"></span></button>
+    <button id="dig" hidden><span class="digrow"></span></button>
+    <button id="act" hidden></button>
+   </div>
+   <p class="how">Explore to fill in your map and earn coins. Walk with the arrow keys or W A S D. Look up and down with R and F. On a phone, hold the arrows, or drag on the cave to look around, up and down.</p>
+   <section class="tell" aria-live="polite">
+    <h2 id="room"></h2>
+    <p class="desc" id="desc"></p>
+    <div class="air" id="air"></div>
+    <div class="log" id="log"></div>
+   </section>
+  </main>
+  <aside>
+   <div class="panel"><h3>You</h3><div id="bars"></div></div>
+   <div class="panel"><h3>Your map</h3><canvas id="map" width="216" height="216"></canvas><div class="maptabs" id="maptabs"></div></div>
+   <div class="panel"><h3 id="bagh">Backpack</h3><div class="bag" id="bag"></div><p class="treas" id="treas"></p><p class="treas" id="gear"></p></div>
+  </aside>
+ </div>
+</div>
+<div class="modal" id="modal" hidden></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const RS=9;let N=6,M=54;
+let R;
+const rng=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const pick=a=>a[Math.floor(R()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rr=(a,b)=>a+Math.random()*(b-a),chance=p=>Math.random()<p;
+const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+const DIRS={north:[0,-1],east:[1,0],south:[0,1],west:[-1,0]},ANG={north:-Math.PI/2,east:0,south:Math.PI/2,west:Math.PI};
+const OPP={north:'south',south:'north',east:'west',west:'east'};
+const ROOMS=[
+ ['Frozen Niagara','Orange and white stone pours down the wall like a waterfall that froze solid.'],
+ ['Echo River','Black water slides past without a sound. Your footsteps echo three times.'],
+ ['Bottomless Pit','The floor ends at a dark hole. You drop a pebble and never hear it land.'],
+ ['Gypsum Flower Room','White crystals curl out of the walls like little stone flowers.'],
+ ["Fat Man's Misery",'The passage gets so skinny and twisty you have to turn sideways to fit.'],
+ ['Mammoth Dome','The ceiling soars up higher than a ten-story building.'],
+ ['Star Chamber','Tiny sparkles on the black ceiling look exactly like a night sky.'],
+ ['The Rotunda','A giant round room. Old wooden pipes from miners long ago lie on the floor.'],
+ ['Bat Roost','The ceiling is dotted with sleeping bats. A few of them stir and squeak.'],
+ ['Blindfish Pool','A still pool. Pale little fish with no eyes drift through the water.'],
+ ['Crystal Lake','A clear underground lake shines back at you like glass.'],
+ ["Giant's Coffin",'A huge fallen block of rock, shaped like a giant coffin, fills half the room.'],
+ ['Saltpeter Vats','Old wooden boxes from the 1800s, when miners dug here for gunpowder dirt.'],
+ ['Grand Avenue','A wide, flat tunnel stretches ahead like a long hallway.'],
+ ['Dripping Springs','Water drips from the ceiling. Plip. Plip. Plip.'],
+ ['Snowball Room','White lumps of gypsum stick to the ceiling like snowballs.'],
+ ['Cricket Corner','Long-legged cave crickets hop around your feet.'],
+ ['Breakdown Pile','A jumble of fallen boulders. You climb carefully over them.'],
+ ['Mud Tunnel','Thick mud grabs your shoes with every step. Squelch.'],
+ ['Whispering Gallery','The curved walls carry your whisper all the way around the room.'],
+ ['Boone Avenue','A tall, skinny canyon carved by a river that dried up long ago.'],
+ ['Rainbow Room','Stripes of red, yellow and brown rock run along the walls.'],
+ ['Ghost Passage','Something white moves at the edge of your light. Just a crystal. Probably.'],
+ ['Pancake Stack','Flat slabs of rock are piled up like giant pancakes.']
+];
+const START=['The Lighted Path','This was the tour path. Now the way back is a wall of fallen rock, and the lights are dead.'];
+const EXIT=['Historic Entrance','Daylight! Green leaves, birds, and fresh air pour in through the giant mouth of the cave.'];
+const SINK=['Sunlit Sinkhole','High above you, a crack in the ceiling shows blue sky. It is way too high to jump.'];
+const FEAT={'Echo River':'river','Blindfish Pool':'pool','Crystal Lake':'pool','Frozen Niagara':'flow','Star Chamber':'stars','Gypsum Flower Room':'crystals','Snowball Room':'crystals','Bat Roost':'roost','Bottomless Pit':'pit','Mammoth Dome':'dome','Historic Entrance':'exit','Sunlit Sinkhole':'sink','Dripping Springs':'drip','Breakdown Pile':'boulders',"Giant's Coffin":'boulders','Pancake Stack':'boulders','Mud Tunnel':'mud','Cricket Corner':'crickets','Whispering Gallery':'echo','Rainbow Room':'rainbow','The Rotunda':'mine','Saltpeter Vats':'mine'};
+const ITEMS={flare:['Flare','lights up and maps the whole room'],firstaid:['First aid kit','back to full energy'],trailmix:['Trail mix','+70 energy'],whistle:['Echo whistle','the echo tells you the way to the exit'],bandana:['Bandana','wear on your face · stops bad air once'],walkie:['Walkie-talkie','talk to your buddy'],battery:['Batteries','+45 light'],glow:['Glow stick','green light for a while'],water:['Water bottle','+40 water'],snack:['Granola bar','+35 energy'],rope:['Rope','one climb, then it is used up'],note:["Explorer's note",'read it'],lantern:["Miner's lantern",'light lasts twice as long']};
+const TREAS={
+ tooth:['Shark tooth fossil','Mammoth Cave was once under an ocean. Real shark fossils have been found here!',15,2],
+ crinoid:['Crinoid fossil','Crinoids were sea animals shaped like flowers. Kentucky rocks are full of them.',8,4],
+ brachio:['Brachiopod shell fossil','This little sea shell turned to stone hundreds of millions of years ago.',10,3],
+ crystal:['Gypsum crystal','Gypsum crystals grow out of cave walls very, very slowly.',6,4],
+ calcite:['Calcite crystal','Calcite is the mineral that stalactites are made of.',8,3],
+ geode:['Geode','Plain and bumpy on the outside, sparkly crystals on the inside!',20,2],
+ pearl:['Cave pearl','Cave pearls grow when dripping water coats a tiny grain, layer after layer.',18,2],
+ fluorite:['Purple fluorite','Kentucky is famous for fluorite. Some of it glows under a black light!',22,1],
+ coin:["Old miner's coin",'Miners dug in this cave in the 1800s.',12,2],
+ sandal:['Ancient reed sandal','People explored this cave thousands of years ago in sandals woven from plants.',25,1]};
+const QS=[
+ {q:"Which state is Mammoth Cave in?",o:["Kentucky","Alabama","Texas","Colorado"],m:"If you wanted to visit Mammoth Cave, which of the 50 states would you travel to?",w:"Mammoth Cave is in Kentucky. Kentucky sits right on top of Tennessee, and Tennessee sits right on top of Alabama, so it is a road trip away from Huntsville!"},
+ {q:"Mammoth Cave is the ___ known cave in the world.",o:["longest","deepest","coldest","newest"],m:"Out of every cave people have found on Earth, what is Mammoth Cave the MOST of?",w:"It is the longest known cave in the world. It is more than twice as long as any other cave people have found."},
+ {q:"About how many miles of Mammoth Cave have people mapped so far?",o:["More than 400 miles","4 miles","40 miles","4 million miles"],m:"Cave mappers measure every tunnel they explore. If you added all the mapped tunnels together, how long would they be?",w:"More than 400 miles! The National Park Service says about 426 miles have been mapped, and explorers keep finding more."},
+ {q:"Why is it called MAMMOTH Cave?",o:["Because it is huge","Woolly mammoths lived in it","A man named Mammoth found it","Mammoth bones fill the tunnels"],m:"Where did the cave's name come from?",w:"Mammoth also means gigantic. The cave is named for its giant rooms and tunnels, not for woolly mammoths. No mammoth fossils have been found in it."},
+ {q:"What is the temperature deep inside Mammoth Cave?",o:["About 54°F all year","About 32°F, freezing","About 80°F, like summer","It changes with the seasons"],m:"Is it hot or cold deep in the cave, and does it change from summer to winter?",w:"It stays about 54°F all year long. That is cool like a fall day, so cave visitors bring a light jacket, even in summer."},
+ {q:"What made the tunnels of Mammoth Cave?",o:["Water slowly dissolving limestone","Giant worms","Miners with shovels","A volcano"],m:"How did all those empty spaces get inside solid rock?",w:"Water did it! Rainwater soaked down through cracks and slowly dissolved the limestone rock. It took millions of years to carve the tunnels."},
+ {q:"What hard rock sits on top of the cave like a roof that protects it?",o:["Sandstone","Ice","Glass","Chalk"],m:"There is a layer of rock on top of the cave that works like an umbrella. What kind of rock is it?",w:"Sandstone. Water cannot soak through sandstone easily, so it protects the limestone tunnels underneath."},
+ {q:"Who was the famous guide who explored and mapped huge parts of the cave in the 1800s?",o:["Stephen Bishop","Daniel Boone","George Washington","Abraham Lincoln"],m:"Long ago, one guide became famous for exploring the cave farther than anyone and drawing a map of it. Who was he?",w:"Stephen Bishop. He was an enslaved African American man who started guiding at 17, in 1838. He was the first to cross the Bottomless Pit, discovered many miles of cave, and drew a famous map of it."},
+ {q:"Why was Mammoth Cave's saltpeter such a big deal in the War of 1812?",o:["British ships blocked gunpowder from getting into America","Soldiers ate it for energy","It was sold to buy warships","It was used to build forts"],m:"Saltpeter from the cave was used for gunpowder. Why did America need its OWN gunpowder during the War of 1812?",w:"British ships blocked American seaports, so it was really hard to get gunpowder from other countries. Saltpeter dug out of Mammoth Cave helped America make its own gunpowder for the war.",g:1},
+ {q:"When did the first people explore Mammoth Cave?",o:["About 5,000 years ago","About 50 years ago","About 500 years ago","5 million years ago"],m:"How long ago did people first walk into the cave?",w:"About 5,000 years ago. Native Americans explored miles of the cave by the light of cane torches and collected crystals like gypsum."},
+ {q:"What is special about the cavefish that live in Mammoth Cave?",o:["They have no eyes","They glow in the dark","They can fly","They are giant"],m:"The fish in the cave rivers look different from fish in a lake. What is different about them?",w:"They have no eyes! It is totally dark down there, so eyes are no help. They feel their way with special bumps on their skin."},
+ {q:"Which tiny animal lives in Mammoth Cave's streams and nowhere else on Earth?",o:["Kentucky cave shrimp","Penguin","Goldfish","Octopus"],m:"One animal is so special it is only found in the water of Mammoth Cave. Which one?",w:"The Kentucky cave shrimp. It has no eyes, it is endangered, and it lives nowhere else on Earth."},
+ {q:"Which one hangs down from the ceiling?",o:["Stalactite","Stalagmite"],m:"Stalactites and stalagmites are both stone icicles. One hangs from the ceiling and one grows up from the floor. Which one hangs?",w:"Stalactites hang from the ceiling. A trick: stalaCtites hold tight to the Ceiling, and stalaGmites grow up from the Ground."},
+ {q:"Hundreds of millions of years ago, what covered the land where Mammoth Cave is?",o:["A shallow sea","A giant glacier","A desert","Lava"],m:"Long, long ago, before the cave, what was on top of this part of Kentucky?",w:"A warm, shallow sea! The limestone formed at the bottom of that sea about 330 million years ago. That is why people find sea fossils, even shark teeth, in the cave."},
+ {q:"In what year did Mammoth Cave become a national park?",o:["1941","1776","1812","2001"],m:"A national park is a special place the country protects for everyone. When did Mammoth Cave become one?",w:"1941. The National Park Service has protected it ever since."},
+ {q:"Which animals hang upside down from cave ceilings and fly out at night to eat bugs?",o:["Bats","Owls","Raccoons","Squirrels"],m:"Which cave animal sleeps upside down?",w:"Bats! Thirteen kinds of bats live in Mammoth Cave National Park. They find their way in the dark using echoes."},
+ {q:"Why do cave crickets have such long legs and antennae?",o:["To feel their way in the dark","To swim fast","To scare bats away","To dig tunnels"],m:"Cave crickets look funny with super long legs. How does that help them?",w:"It is dark in the cave, so they feel their way around instead of seeing. Long legs and antennae are like long fingers."},
+ {q:"Who does most of the mapping of Mammoth Cave today?",o:["Volunteer cave explorers","Robots","Astronauts","Nobody maps it anymore"],m:"Somebody is still drawing maps of the cave. Who is it?",w:"Volunteer cavers from the Cave Research Foundation. They have been mapping it since the 1950s, just like you are doing in this game!"},
+ {q:"Mammoth Cave is a World Heritage Site. What does that mean?",o:["It is one of the most special places in the whole world","It is the world's oldest building","It is only for scientists","It is a theme park"],m:"World Heritage Site is a fancy title. What does it say about the cave?",w:"It means the whole world agrees it is one of the most important natural places on Earth and should be protected. It got this title in 1981."},
+ {q:"What were the first cave explorers' lights made of?",o:["Burning cane torches","Flashlights","Glow sticks","Candles from a store"],m:"Thousands of years ago there were no flashlights. How did people see in the cave?",w:"They tied together dry river cane stalks and burned them as torches. Bits of these old torches have been found in the cave."},
+ {q:"The dirt in Mammoth Cave holds a key ingredient of purified black gunpowder. What is it?",o:["Saltpeter","Sugar","Gold dust","Table salt"],m:"Long ago, workers dug up dirt inside the cave because it held something needed to make black gunpowder. What was that ingredient called?",w:"Saltpeter! Enslaved workers dug the cave dirt and soaked it in water in big wooden vats. Then the water was boiled down to get saltpeter, which was purified and used in black gunpowder. The old wooden vats are still in the cave today.",g:1},
+ {q:"In 1842, a doctor hypothesized that living inside Mammoth Cave could cure consumption. Did it work?",o:["No. It was only a hypothesis, and it did not work","Yes, the cave cured consumption","Nobody ever tried it","It cured colds instead"],m:"Consumption is an old name for a lung sickness we now call tuberculosis, or TB. A hypothesis is a guess that you test. Dr. John Croghan guessed that the cave's steady air could cure it. What happened when he tested it?",w:"The cave was NOT a cure for consumption. Living in the cave was only a hypothesis, a guess, and when Dr. Croghan tested it, it did not work. Patients lived in little huts inside the cave, but the cold, damp cave air and the smoke from their cooking and heating fires made their lungs even worse, and the experiment failed. Two of the old stone huts are still in the cave. Today doctors treat TB with medicine.",g:1},
+ {q:"Why are some ceilings in Mammoth Cave black instead of white?",o:["Smoke from old torches, lanterns and fires","Black paint","Bats painted them","The rock is burned by lava"],m:"Limestone is a light, whitish rock. So why do some parts of the ceiling look black?",w:"Smoke! For thousands of years people lit the cave with cane torches, then lard oil lanterns and campfires. The smoke stuck to the ceiling and turned it black. In the Star Chamber, white gypsum peeks through the black soot and looks like stars in the night sky.",g:1}
+];
+
+const BUDDIES=['Sam','Leo','Marcus','Eli','Jonah','Owen'];
+const SUPPLY={battery:12,glow:10,water:8,snack:8,trailmix:14,firstaid:20,rope:18,bandana:6,flare:15,whistle:12};
+const GEAR={
+ pack:['Big backpack','4 more backpack slots, so you can carry 14 things.',150],
+ kneepads:['Knee pads','Crawl through tight crawlways at full speed.',80],
+ canteen:['Big canteen','Start every cave with full water.',90],
+ boots:['Rubber boots','Water and mud never slow you down.',90],
+ climb:['Climbing boots','You never slip on rock walls, even without a rope.',100],
+ drybag:['Dry bag','Floods and streams can never soak your flashlight.',100],
+ lantern:["Miner's lantern",'Your light lasts twice as long.',120],
+ hardhat:['Hard hat','Falling rocks hurt way less in a cave-in or earthquake.',130],
+ comfy:['Comfy hiking boots','Walking tires you out less.',140],
+ helmet:['Helmet lamp','A brighter, wider beam. It protects your head a little too.',160],
+ feather:['Breeze finder','A feather on a string that points toward fresh air.',220],
+ finder:['Fossil finder','Blinks faster near stones and fossils, and shows speckled walls on your map.',250],
+ raft:['Rubber raft','Float through underground water fast without getting tired.',280],
+ echo:['Echo goggles','Press Echo to send out a sound wave. The goggles show where it traveled and where it bounced back, so you can find your way in the dark.',300],
+ dog:['Cave dog','Scout, a loyal dog who sniffs out treasures and barks before danger.',300],
+ pickaxe:['Pickaxe','Dig fossils and stones out of the cave walls, or dig straight down to find an underground stream.',350],
+ nv:['Night-vision goggles','See in green even when your flashlight is dead.',400]};
+
+// pixel sprites
+const PAL={k:[30,25,22],y:[242,201,76],G:[125,255,154],w:[236,230,218],b:[70,48,38],B:[80,140,200],c:[130,215,225],o:[222,140,62],r:[196,156,96],p:[232,218,184],t:[156,112,64],s:[176,168,152],l:[160,128,92],a:[150,146,140],n:[60,58,56],e:[255,236,160],V:[160,110,230],v:[210,180,250],Y:[190,140,40],C:[205,120,60],g:[60,170,90],W:[196,196,204],R:[140,100,55],P:[196,176,136],T:[112,78,42],S:[92,78,66],m:[200,62,52],M:[130,35,30],u:[228,192,122],x:[110,110,116],h:[124,84,52],f:[232,184,146],j:[60,110,190]};
+const SP=(sz,...rows)=>({sz,rows,w:rows[0].length,h:rows.length});
+const SPR={
+ battery:SP(.24,'..WW..','.CCCC.','.CCCC.','.CCCC.','.yyyy.','.kkkk.','.kWkk.','.WWWk.','.kWkk.','.kkkk.','.kkkk.','.xxxx.'),
+ glow:SP(.28,'..x..','.x.x.','..x..','.gGg.','.GwG.','.GwG.','.GGG.','.GwG.','.GGG.','.GGG.','.GGG.','.GGG.','.gGg.','..g..'),
+ water:SP(.3,'..BB..','..BB..','.cccc.','cccccc','cwcccc','BBBBBB','BWWWWB','BBBBBB','cwcccc','cccccc','cwcccc','cccccc','.cccc.'),
+ snack:SP(.1,'m.mmmmmmmmmm.m','mmmmmmmmmmmmmm','mmmuuhuuhuummm','mmmhuuhuuuhmmm','mmmmmmmmmmmmmm','m.mmmmmmmmmm.m'),
+ rope:SP(.2,'..RrrrrR..','.rR....Rr.','rR.RrrR.Rr','r.rR..Rr.r','r.rR..Rr.r','rR.RrrR.Rr','.rR....Rr.','..RrrrrR..'),
+ note:SP(.13,'pppppPpppp','pkkkpPpkkp','ppppppPppp','pkkpppPkkp','ppppmpPppp','pppmpmPppp','ppppmpPppp','PPPPPPPPPP'),
+ lantern:SP(.28,'...kkk...','..k...k..','...kkk...','.kkkkkkk.','.k.eee.k.','.keeyeek.','.keeyeek.','.k.eee.k.','.kkkkkkk.','..kxxxk..','..kkkkk..'),
+ tooth:SP(.16,'TTTTTTTT','hTTTTTTh','.SxxxxS.','.xxWxxx.','..xWxx..','..xxxx..','...xx...','...xx...','...x....'),
+ crinoid:SP(.17,'.tTTt.','.tttt.','.TTTT.','.tttt.','.TTTT.','.tttt.','.TTTT.','.tttt.','.TTTT.','.tttt.','.tTTt.'),
+ brachio:SP(.13,'....tt....','...tTTt...','..tTtTtt..','.tTtTtTtt.','tTtTtTtTtt','tTtTtTtTtt','.tTtTtTtt.','..tttttt..'),
+ crystal:SP(.18,'..w...w.','..ww.ww.','.wWw.wW.','.wWwwwW.','wwWwwWw.','wWwwWww.','wWwwWwww','.wwwwww.','.SSSSSS.','SSSSSSSS'),
+ calcite:SP(.15,'...oo...','..oyyo..','.oyywyo.','oyywyyyo','oyyyyyyo','.oyyyyo.','..oyyo..','...oo...'),
+ geode:SP(.16,'...hhhh...','.hhSSSShh.','hSvvvvvvSh','hSvVVVVvSh','hSvVwwVvSh','hSvVVVVvSh','hSvvvvvvSh','.hhSSSShh.','...hhhh...'),
+ pearl:SP(.08,'.wwww.','wewwwW','wwwwwW','wwwwWW','WwwWWW','.WWWW.'),
+ fluorite:SP(.16,'...vVV...','..vVVVV..','..VVVVV..','vvVVVVVvv','vVVwVVVVV','VVVVVVVVV','VVVV.VVVV','.VVV.VVV.'),
+ coin:SP(.11,'..yyyy..','.yYYYYy.','yYyyyyYy','yYyYYyYy','yYyYYyYy','yYyyyyYy','.yYYYYy.','..yyyy..'),
+ sandal:SP(.15,'.tttt.','tTtTtt','thhhht','tTtTtt','ttTtTt','tTtTtt','ttTtTt','thhhht','tTtTtt','ttTtTt','.tttt.'),
+ sign:SP(.6,'hhhhhhhhh','hTTTyyTTh','hTTyTTyTh','hTTTTyTTh','hTTTyTTTh','hTTTTTTTh','hTTTyTTTh','hhhhhhhhh','....h....','....h....','....h....'),
+ buddy:SP(.82,'..yyyy..','.yyeeyy.','.yyyyyy.','..ffff..','..fkfk..','..ffff..','.jjjjjj.','jjjjjjjj','jfjjjjfj','j.jjjj.j','f.jjjj.f','..nnnn..','..nnnn..','..n..n..','..n..n..','.kk..kk.'),
+ pickaxe:SP(.3,'..xxxxxx..','.xxWWWWxx.','xx..hh..xx','x...hh...x','....hh....','....hh....','....hh....','....hh....','....hh....','....TT....'),
+ flare:SP(.25,'.kk.','.mm.','.mm.','.mm.','.mm.','.mm.','.MM.'),
+ firstaid:SP(.16,'.kkkk.','wwwwww','wwmmww','wmmmmw','wwmmww','wwwwww'),
+ trailmix:SP(.18,'.BBBB.','BBBBBB','BuhuuB','BhuohB','BuuhuB','BBBBBB'),
+ whistle:SP(.08,'...xx','WWWWx','WWWW.','.WW..'),
+ boots:SP(.2,'yyy...','yyy...','yyy...','yyyyy.','yyyyyy','kkkkkk'),
+ kneepads:SP(.12,'.kkkk.','kxxxxk','kxWWxk','kxxxxk','.kkkk.'),
+ finder:SP(.18,'..x...','..x...','kkkkkk','kGGGGk','kGkGGk','kkkkkk','kxkxkk','kkkkkk'),
+ dog:SP(.5,'..........hh..','.........hhhh.','k........hkhhh','.h.......hhhhk','.hh.....hhhh..','..hhhhhhhmmh..','..huuuuuhhh...','..hhhhhhhhh...','..hTh...hTh...','..hh....hh....','..kk....kk....'),
+ raft:SP(.14,'.oooooooo.','oyyyyyyyyo','oooooooooo','.oooooooo.'),
+ nv:SP(.12,'kkkkkkkk','kGGkkGGk','kGGkkGGk','kkk..kkk'),
+ hill:SP(.52,'........ttuttt........','.....tTtsttuttTtt.....','...ttsttTtttsttttutt...','.tTttuttsttTtttsttTtt.','tttsttTtttutttsttttTtt','TTTTTTTTTTTTTTTTTTTTTT'),
+ pack:SP(.2,'..hhhh..','.h....h.','hhhhhhhh','hTTTTTTh','hTyyyyTh','hTTTTTTh','hhhhhhhh'),
+ echo:SP(.12,'kkkkkkkk','kccxkcck','kccxkcck','kkk..kkk'),
+ canteen:SP(.2,'..kk..','.xxxx.','xWWWWx','xWxxWx','xWWWWx','.xxxx.'),
+ climb:SP(.2,'hhh...','hhh...','hhh...','hhhhh.','hhhhhh','x.x.x.'),
+ comfy:SP(.2,'TTT...','TTT...','TTT...','TTTTT.','TTTTTT','kkkkkk'),
+ helmet:SP(.16,'...yyyy...','..yyeeyy..','.yyyeeyyy.','.yyyyyyyy.','yyyyyyyyyy','YYYYYYYYYY'),
+ feather:SP(.2,'....w','...ww','..wWw','.wWw.','wWw..','Ww...','x....'),
+ bandana:SP(.12,'mmmmmmmm','mwmmmwmm','mmmwmmmw','.mmmmmm.','..mmmm..','...mm...'),
+ hardhat:SP(.16,'...yyyy...','..yyyyyy..','.yyyYyyyy.','.yyyYyyyy.','yyyyyyyyyy','YYYYYYYYYY'),
+ drybag:SP(.22,'..kkkk..','..BBBB..','.BBBBBB.','.BBwwBB.','.BBBBBB.','.BBBBBB.','..BBBB..'),
+ walkie:SP(.2,'x....','x....','kkkkk','kxxxk','kxxxk','kkkkk','kmkkk','kkkkk','kkkkk'),
+ bat1:SP(.13,'b......b','bb.bb.bb','.bbbbbb.','..b..b..'),
+ bat2:SP(.13,'........','...bb...','bbbbbbbb','b..bb..b'),
+ hang:SP(.12,'.b.','bbb','bbb','.b.'),
+ crick:SP(.1,'l.....l','.l...l.','..lllll','.l.l.l.'),
+ sal:SP(.07,'..oo....','ooooooo.','.o..o..o'),
+ racc:SP(.3,'a.a.......','aaa.......','wkaaaaaa.n','.aaaaaaana','.n.n..n.n.'),
+ fish:SP(.06,'.ww..','wwwww','.ww..'),
+ ledge:SP(.45,'..ssss..','.ssssss.','ssssssss','ssssssss'),
+ mite:SP(.75,'..s..','..s..','.sss.','.sss.','.sss.','sssss','sssss'),
+ rock:SP(.16,'..ssss..','.sSssss.','sSSsssss','ssssssSs','.ssssSs.','..ssss..'),
+ drop:SP(.06,'c','c')
+};
+const EMIT={G:.8,e:.8};
+for(const k in SPR){const r=SPR[k].rows;if(r.some(x=>x.length!==r[0].length))console.error('bad sprite',k)}
+const ICONS={};
+function icon(k){if(ICONS[k])return ICONS[k];const sp=SPR[k];if(!sp)return'';const z=4,c=document.createElement('canvas'),d=Math.max(sp.w,sp.h);c.width=c.height=d*z;const x=c.getContext('2d'),ox=(d-sp.w)/2,oy=(d-sp.h)/2;
+ sp.rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='.')return;const p=PAL[ch];x.fillStyle='rgb('+p+')';x.fillRect(Math.round((ox+i)*z),Math.round((oy+j)*z),z,z)}));return ICONS[k]=c.toDataURL()}
+const ic=k=>'<img class="ic" src="'+icon(k)+'" alt="">';
+
+function trackPlay(){if(trackPlay.done)return;trackPlay.done=1;try{const go=()=>window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'/games/mammoth-cave/play',title:'Lost in Mammoth Cave: someone started playing'});if(window.goatcounter&&window.goatcounter.count)go();else setTimeout(go,3000)}catch(e){}}
+function bDist(b,x,y){if(b.kind!=='pipe')return Math.hypot(x-b.x,y-b.y);const vx=b.x2-b.x1,vy=b.y2-b.y1,k=Math.max(0,Math.min(1,((x-b.x1)*vx+(y-b.y1)*vy)/(vx*vx+vy*vy)));return Math.hypot(x-b.x1-vx*k,y-b.y1-vy*k)}
+function gen(seed,lvl){
+ N=Math.min(7,3+lvl);M=N*RS;R=rng(seed);
+ const T=N*N,id=(x,y)=>y*N+x,inb=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+ const links=Array.from({length:T},()=>({}));
+ const seen=new Set(),first=Math.floor(R()*T),stack=[first];seen.add(first);
+ while(stack.length){const c=stack[stack.length-1],x=c%N,y=Math.floor(c/N);
+  const opts=Object.entries(DIRS).map(([d,[a,b]])=>[d,x+a,y+b]).filter(([d,nx,ny])=>inb(nx,ny)&&!seen.has(id(nx,ny)));
+  if(!opts.length){stack.pop();continue}
+  const [d,nx,ny]=pick(opts),n=id(nx,ny);links[c][d]=n;links[n][OPP[d]]=c;seen.add(n);stack.push(n)}
+ for(let k=0;k<8;k++){const c=Math.floor(R()*T),x=c%N,y=Math.floor(c/N),[d,[a,b]]=pick(Object.entries(DIRS));if(!inb(x+a,y+b))continue;const n=id(x+a,y+b);links[c][d]=n;links[n][OPP[d]]=c}
+ const bfs=s=>{const d=Array(T).fill(-1);d[s]=0;const q=[s];while(q.length){const c=q.shift();for(const n of Object.values(links[c]))if(d[n]<0){d[n]=d[c]+1;q.push(n)}}return d};
+ const start=Math.floor(R()*T),ds=bfs(start),exit=ds.indexOf(Math.max(...ds)),dx=bfs(exit);
+ const far=ds[exit],mids=shuffle([...Array(T).keys()].filter(i=>i!==start&&i!==exit&&ds[i]>=3&&ds[i]<=Math.max(4,Math.round(far*.65))));
+ const sink=mids.length?mids[0]:[...Array(T).keys()].find(i=>i!==start&&i!==exit);
+ const ds2=bfs(sink),edge={},ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+ links.forEach((l,c)=>Object.values(l).forEach(n=>{const k=ek(c,n);if(!edge[k]){const r=R();edge[k]=r<.55?'walk':r<.72?'crawl':r<.87?'river':'climb'}}));
+ const names=shuffle(ROOMS.slice()),rooms=[];let ni=0;
+ for(let i=0;i<T;i++)rooms[i]=i===start?START:i===exit?EXIT:i===sink?SINK:names[ni++%names.length];
+ // tiles: 0 wall 1 floor; kind: 0 rock 1 water 2 mud 3 climb 4 crawl 5 pit
+ const tile=new Uint8Array(M*M),kind=new Uint8Array(M*M),cham=new Uint8Array(M*M);
+ const cen=i=>[(i%N)*RS+4,Math.floor(i/N)*RS+4];
+ for(let i=0;i<T;i++){const[cx,cy]=cen(i),ex=1.8+R()*1.4,ey=1.8+R()*1.4,f=FEAT[rooms[i][0]];
+  for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++){const a=(x-cx)/ex,b=(y-cy)/ey;if(a*a+b*b<1+R()*.45||(Math.abs(x-cx)<=1&&Math.abs(y-cy)<=1)){const t=y*M+x;tile[t]=1;cham[t]=1;
+   if(f==='mud')kind[t]=2;
+   if(f==='river'&&y>=cy+2)kind[t]=1;
+   if(f==='pool'&&x>=cx+1&&y<=cy-1&&!(x===cx+1&&y===cy-1))kind[t]=1;
+   if(f==='pit'&&x<=cx-2&&y>=cy+2)kind[t]=5}}}
+ const cpath={},ch=new Float32Array(M*M).fill(1);
+ links.forEach((l,c)=>{for(const n of Object.values(l)){if(n<c)continue;const type=edge[ek(c,n)],[ax,ay]=cen(c),[bx,by]=cen(n),k=type==='river'?1:type==='crawl'?4:0,w=R()<.5?-1:1,cc=type==='crawl'?.62:.95+R()*.35;
+  const mark=(x,y)=>{const t=y*M+x;if(!cham[t]){tile[t]=1;kind[t]=k;ch[t]=cc}};
+  const hz=ay===by,len=hz?bx-ax:by-ay,pts=[];let off=0;const at=(st,o)=>hz?[ax+st,ay+o]:[ax+o,ay+st];
+  for(let st=0;st<=len;st++){const remain=len-st;
+   if(st>2&&remain>2&&R()<.32){const no=Math.max(-2,Math.min(2,off+(R()<.5?-1:1)));if(no!==off){mark(...at(st,off));off=no}}
+   if(Math.abs(off)>Math.max(0,remain-1)){mark(...at(st,off));off-=Math.sign(off)}
+   const[X,Y]=at(st,off);mark(X,Y);if(type!=='crawl')mark(...at(st,off+w));pts.push([X+.5,Y+.5])}
+  cpath[c+'-'+n]=pts;
+  if(type==='climb'){const e=(hz?bx:by)-4;for(const v of[e-1,e])for(let o=-3;o<=3;o++){const t=hz?(ay+o)*M+v:v*M+ax+o;if(tile[t]&&!cham[t])kind[t]=3}}}});
+ const rch=rooms.map((r,i)=>{const f=FEAT[r[0]];return i===exit?2.3:f==='dome'?3.4:r[0]==='The Rotunda'?2.6:/Avenue/.test(r[0])?2:f==='stars'?1.7:i===start?1.25:1.05+R()*.85});
+ for(let t=0;t<M*M;t++)if(cham[t]){const x=t%M,y=Math.floor(t/M);let wd=3;for(let r=1;r<=3&&wd===3;r++)for(let oy=-r;oy<=r;oy++)for(let ox=-r;ox<=r;ox++)if(!tile[(y+oy)*M+x+ox]&&!cham[(y+oy)*M+x+ox]){wd=Math.min(wd,r-1)}ch[t]=rch[roomAt(x,y)]*(.7+.1*wd)}
+ // daylight and sky light
+ const amb=new Float32Array(M*M),ambT=new Uint8Array(M*M);
+ {const[cx,cy]=cen(exit),d=new Int16Array(M*M).fill(-1),q=[cy*M+cx];d[q[0]]=0;
+  while(q.length){const t=q.shift();const v=0.95*Math.pow(Math.max(0,1-d[t]/15),1.6);amb[t]=v;ambT[t]=1;if(d[t]>=15)continue;for(const o of[1,-1,M,-M]){const u=t+o;if(tile[u]&&d[u]<0){d[u]=d[t]+1;q.push(u)}}}
+  for(let t=0;t<M*M;t++)if(!tile[t]){let b=0;for(const o of[1,-1,M,-M]){const u=t+o;if(u>=0&&u<M*M&&tile[u])b=Math.max(b,amb[u])}if(b){amb[t]=b;ambT[t]=1}}}
+ {const[cx,cy]=cen(sink);for(let y=cy-5;y<=cy+5;y++)for(let x=cx-5;x<=cx+5;x++){const r=Math.hypot(x+.5-cx-.5,y+.5-cy-.5),v=.75*Math.pow(Math.max(0,1-r/5),2),t=y*M+x;if(v>amb[t]){amb[t]=v;ambT[t]=2}}}
+ // sprites placed by the map
+ const spr=[],tileIn=(i,pred)=>{const[cx,cy]=cen(i),c=[];for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++){const t=y*M+x;if(cham[t]&&pred(x-cx,y-cy,t))c.push([x+.5,y+.5])}return c.length?pick(c):[cx+.5,cy+.5]};
+ const okFloor=(a,b,t)=>kind[t]!==5&&kind[t]!==1&&(Math.abs(a)+Math.abs(b))>=1;
+ const free=shuffle([...Array(T).keys()].filter(i=>i!==start&&i!==exit&&i!==sink));
+ const ropeAt=free.find(i=>ds[i]<=ds[sink])??free[0];
+ const plan=[[ropeAt,'rope']];let fi=0;
+ const cnt={flare:Math.round(T*.03),firstaid:Math.round(T*.02),bandana:Math.max(1,Math.round(T*.05)),rope:Math.max(0,Math.round(T*.05)),battery:Math.max(2,Math.round(T*.14)),glow:Math.max(1,Math.round(T*.1)),water:Math.max(2,Math.round(T*.15)),snack:Math.max(2,Math.round(T*.17)),note:T>25?2:1},list=[];for(const k in cnt)for(let j=0;j<cnt[k];j++)list.push(k);
+ for(const it of list){while(fi<free.length&&free[fi]===ropeAt)fi++;plan.push([free[fi++%free.length],it])}
+ for(const[r,it]of plan){const[x,y]=tileIn(r,okFloor);spr.push({k:it,item:it,x,y,z:0})}
+ const bag=[];for(const k in TREAS)for(let j=0;j<TREAS[k][3];j++)bag.push(k);
+ for(let j=0;j<Math.min(10,3+lvl);j++){const tr=pick(bag),r=pick(free),[x,y]=tileIn(r,okFloor);spr.push({k:tr,treas:tr,x,y,z:0})}
+ for(let i=0;i<T;i++){const f=FEAT[rooms[i][0]];
+  if(f==='roost')for(let k=0;k<14;k++){const[x,y]=tileIn(i,()=>true);spr.push({k:'hang',x:x+R()*.6-.3,y:y+R()*.6-.3,z:.86,ph:R()*6})}
+  if(f==='pool'||f==='river')for(let k=0;k<4;k++){const[x,y]=tileIn(i,(a,b,t)=>kind[t]===1);spr.push({k:'fish',x,y,z:.01,fish:1,ang:R()*6})}}
+ links.forEach((l,c)=>{for(const n of Object.values(l)){if(n<c||edge[ek(c,n)]!=='climb')continue;const[ax,ay]=cen(c),[bx,by]=cen(n);const hz=ay===by,e=(hz?bx:by)-4,pp=cpath[c+'-'+n].find(q=>hz?Math.floor(q[0])===e:Math.floor(q[1])===e)||[hz?e:ax+.5,hz?ay+.5:e];spr.push(hz?{k:'ledge',x:e,y:pp[1],z:0}:{k:'ledge',x:pp[0],y:e,z:0})}});
+ const wallCol=rooms.map(r=>{const f=FEAT[r[0]];return f==='flow'?[205,145,85]:f==='crystals'?[205,200,190]:f==='rainbow'?[170,110,80]:f==='mud'?[100,78,55]:f==='dome'?[190,184,170]:f==='exit'?[150,150,115]:[214,208,192]});
+ const soot=rooms.map((r,i)=>i===start||r[0]==='Star Chamber'||(r[0]!=='Historic Entrance'&&R()<.3));
+ for(let j=0;j<Math.min(6,2+lvl);j++){const r=pick(free),[x,y]=tileIn(r,okFloor);spr.push({k:'sign',quiz:1,x,y,z:0})}
+ const bc=free.filter(i=>ds[i]>=2&&ds[i]<far-1),buddyRoom=(lvl===1||R()<.8)&&bc.length?pick(bc):-1,buddyName=pick(BUDDIES);
+ if(buddyRoom>=0){const[cx,cy]=cen(buddyRoom);spr.push({k:'buddy',buddy:1,x:cx+.5,y:cy+.5,z:0,room:buddyRoom})}
+ // secret tunnels between neighboring rooms that are not linked
+ const secret=new Uint8Array(M*M),pairs=[];for(let i=0;i<T;i++){const x=i%N,y=Math.floor(i/N);if(x<N-1&&!Object.values(links[i]).includes(i+1))pairs.push([i,i+1]);if(y<N-1&&!Object.values(links[i]).includes(i+N))pairs.push([i,i+N])}
+ shuffle(pairs);let sid=0;for(const[a,b]of pairs.slice(0,Math.min(3,1+Math.floor(lvl/3)))){if(a===exit||b===exit)continue;sid++;const[ax,ay]=cen(a),[bx,by]=cen(b),cells=[];
+  if(ay===by)for(let x=ax;x<=bx;x++)cells.push(ay*M+x);else for(let y=ay;y<=by;y++)cells.push(y*M+ax);
+  for(const t of cells)if(!cham[t]&&!tile[t]){tile[t]=1;kind[t]=4;ch[t]=.62}
+  for(const t of cells)if(!cham[t]&&[1,-1,M,-M].some(o=>cham[t+o])){tile[t]=0;secret[t]=sid}}
+ // spots along the walls (not near tunnel openings or the room middle)
+ const wallSpots=(i,far)=>{const[cx,cy]=cen(i),out=[];for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++){const t=y*M+x;if(!cham[t]||kind[t]===1||kind[t]===5)continue;if(Math.max(Math.abs(x-cx),Math.abs(y-cy))<far)continue;
+   let open=false;for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const u=(y+oy)*M+x+ox;if(tile[u]&&!cham[u])open=true}if(open)continue;
+   for(const[wx,wy]of[[1,0],[-1,0],[0,1],[0,-1]])if(!tile[(y+wy)*M+x+wx]&&!secret[(y+wy)*M+x+wx])out.push({x,y,nx:-wx,ny:-wy})}return out};
+ const mkHill=(i,hh)=>{const sp=wallSpots(i,2);if(!sp.length)return null;const w=pick(sp),fx=w.x+.5-w.nx*.5,fy=w.y+.5-w.ny*.5,a=Math.atan2(w.ny,w.nx);
+  const h={x:fx+w.nx*.12,y:fy+w.ny*.12,c:Math.cos(a),s:Math.sin(a),an:1.25,at:1.5,r:1.7,h:hh};
+  for(let y=Math.floor(h.y)-2;y<=Math.floor(h.y)+2;y++)for(let x=Math.floor(h.x)-2;x<=Math.floor(h.x)+2;x++){const t=y*M+x;if(t>=0&&t<M*M&&tile[t])ch[t]=Math.max(ch[t],.5+hh+.35)}hills.push(h);spr.push({k:'hill',hill:h,x:h.x,y:h.y,z:0});return h};
+ // hills of fallen rock, sloping up against the walls
+ const hills=[];for(let i=0;i<T;i++){const f=FEAT[rooms[i][0]];if(i===exit||i===sink||i===start||/pit|river|pool/.test(f||'')||R()>.3)continue;mkHill(i,.8+R()*.25)}
+ for(const q of spr)if(q.k==='hang')q.z=ch[Math.floor(q.y)*M+Math.floor(q.x)]-.14;
+ const vein=new Uint8Array(M*M);for(let t=M;t<M*M-M;t++)if(!tile[t]&&!secret[t]&&(tile[t+1]||tile[t-1]||tile[t+M]||tile[t-M])&&R()<.05)vein[t]=1;
+ let floors=0;for(let t=0;t<M*M;t++)if(tile[t])floors++;
+ let holeHill=hills.find(h=>dx[roomAt(h.x,h.y)]>=3);
+ if(!holeHill){const cand=shuffle([...Array(T).keys()].filter(i=>i!==start&&i!==exit&&i!==sink&&dx[i]>=3&&!/pit|river|pool/.test(FEAT[rooms[i][0]]||'')));for(const i of cand){holeHill=mkHill(i,.9);if(holeHill)break}}
+ let up=null;
+ if(holeHill){holeHill.hole=true;const A=roomAt(holeHill.x,holeHill.y),ax=A%N,ay=Math.floor(A/N),md=i=>Math.abs(i%N-ax)+Math.abs(Math.floor(i/N)-ay);
+  const bcand=[...Array(T).keys()].filter(i=>i!==exit&&i!==A&&dx[i]<=dx[A]-2&&md(i)>=2&&md(i)<=4).sort((a,b)=>dx[a]-dx[b]),B=bcand.length?bcand[0]:-1;
+  const cells=[A],ul=Array.from({length:T},()=>({})),addLink=(a,b)=>{const d=b===a+1?'east':b===a-1?'west':b===a+N?'south':'north';ul[a][d]=b;ul[b][OPP[d]]=a};
+  if(B>=0){let c=A;while(c!==B){const cx=c%N,cy=Math.floor(c/N),bx=B%N,by=Math.floor(B/N),o=[];if(cx!==bx)o.push(c+(bx>cx?1:-1));if(cy!==by)o.push(c+(by>cy?N:-N));const n=pick(o);addLink(c,n);c=n;if(!cells.includes(c))cells.push(c)}}
+  const holeHills=[holeHill],HT=Math.min(6,Math.max(5,Math.ceil(hills.length*.6)));{const used=new Set([A]),ok=i=>i!==start&&i!==exit&&i!==sink&&dx[i]>=2&&!used.has(i)&&!/pit|river|pool/.test(FEAT[rooms[i][0]]||'');
+   const ex=shuffle(hills.filter(h=>h!==holeHill&&ok(roomAt(h.x,h.y))));
+   for(const h of ex){if(holeHills.length>=HT)break;const r=roomAt(h.x,h.y);if(used.has(r))continue;used.add(r);holeHills.push(h)}
+   for(const i of shuffle([...Array(T).keys()].filter(ok))){if(holeHills.length>=HT)break;if(used.has(i))continue;const h=mkHill(i,.9);if(h){used.add(i);holeHills.push(h)}}
+   for(const h of holeHills.slice(1)){h.hole=true;const C=roomAt(h.x,h.y);if(cells.includes(C))continue;
+    let best=cells[0],bd=99;for(const c of cells){const d=Math.abs(c%N-C%N)+Math.abs(Math.floor(c/N)-Math.floor(C/N));if(d<bd){bd=d;best=c}}
+    let c=best;while(c!==C){const cx=c%N,cy=Math.floor(c/N),bx=C%N,by=Math.floor(C/N),o=[];if(cx!==bx)o.push(c+(bx>cx?1:-1));if(cy!==by)o.push(c+(by>cy?N:-N));const n=pick(o);addLink(c,n);c=n;if(!cells.includes(c))cells.push(c)}}}
+  for(let k=0;k<2+Math.min(3,Math.floor(lvl/2));k++){const c=pick(cells),cx=c%N,cy=Math.floor(c/N),o=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[cx+a,cy+b]).filter(([x,y])=>x>=0&&y>=0&&x<N&&y<N&&!cells.includes(y*N+x));if(o.length){const[x,y]=pick(o),n=y*N+x;addLink(c,n);cells.push(n)}}
+  const ut=new Uint8Array(M*M),uk=new Uint8Array(M*M),uc=new Uint8Array(M*M);
+  for(const i of cells){const[cx,cy]=cen(i),ex=1.4+R()*1.2,ey=1.4+R()*1.2;for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++){const a=(x-cx)/ex,b=(y-cy)/ey;if(a*a+b*b<1+R()*.4||(Math.abs(x-cx)<=1&&Math.abs(y-cy)<=1)){ut[y*M+x]=1;uc[y*M+x]=1}}}
+  ul.forEach((l,c)=>{for(const n of Object.values(l)){if(n<c)continue;const[a2,b2]=cen(c),[c2,d2]=cen(n),w=R()<.5?-1:1,wide=R()<.6,mk=(x,y)=>{const t=y*M+x;if(!uc[t]){ut[t]=1;uk[t]=wide?0:4}};
+   if(b2===d2){for(let x=Math.min(a2,c2);x<=Math.max(a2,c2);x++){mk(x,b2);if(wide)mk(x,b2+w)}}else{for(let y=Math.min(b2,d2);y<=Math.max(b2,d2);y++){mk(a2,y);if(wide)mk(a2+w,y)}}}});
+  const UN=['Upper Gallery','Crystal Loft','Bat Attic','High Ledge','Sand Passage','Whisper Crawl','Sky Hall','Dusty Shelf'];
+  const urooms=rooms.map((r,i)=>cells.includes(i)?[UN[(i*7)%UN.length],'A dry, dusty passage above the main cave. Hardly anyone has ever been up here.']:['Solid rock','']);
+  const uIn=i=>{const[cx,cy]=cen(i),c=[];for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++){const t=y*M+x;if(uc[t]&&(Math.abs(x-cx)+Math.abs(y-cy))>=2)c.push([x+.5,y+.5])}return c.length?pick(c):[cx+.5,cy+.5]};
+  const tb=[];for(const k in TREAS)for(let j=0;j<TREAS[k][3];j++)tb.push(k);const uspr=[];
+  for(let j=0;j<2+Math.floor(lvl/2);j++){const tr=pick(tb),[x,y]=uIn(pick(cells));uspr.push({k:tr,treas:tr,x,y,z:0})}
+  {const[x,y]=uIn(pick(cells));uspr.push({k:'sign',quiz:1,x,y,z:0})}
+  for(const it of['battery','snack']){const[x,y]=uIn(pick(cells));uspr.push({k:it,item:it,x,y,z:0})}
+  const uv=new Uint8Array(M*M);for(let t=M;t<M*M-M;t++)if(!ut[t]&&(ut[t+1]||ut[t-1]||ut[t+M]||ut[t-M])&&R()<.07)uv[t]=1;
+  const holes=holeHills.map(h=>{const[hx2,hy2]=cen(roomAt(h.x,h.y));return{x:hx2+.5,y:hy2+.5,to:'hill',hi:hills.indexOf(h)}});if(B>=0){const[hbx,hby]=cen(B);holes.push({x:hbx+.5,y:hby+.5,to:B})}
+  const uch=new Float32Array(M*M).fill(.85);for(let t=0;t<M*M;t++)if(uc[t])uch[t]=1+((t*2654435761>>>0)%1000)/2500;
+  let uf=0;for(let t=0;t<M*M;t++)if(ut[t])uf++;
+  up={tile:ut,kind:uk,amb:new Float32Array(M*M),ambT:new Uint8Array(M*M),secret:new Uint8Array(M*M),vein:uv,soot:rooms.map(()=>false),wallCol:rooms.map(()=>[198,190,176]),rooms:urooms,hills:[],links:ul,holes,floors:uf,spr:uspr,ch:uch,boulders:[],cham:uc,rubble:new Uint8Array(M*M)}}
+ const boulders=[],near=(x,y,d)=>spr.some(q=>(q.item||q.treas||q.quiz||q.buddy||q.k==='ledge')&&Math.hypot(q.x-x,q.y-y)<d)||hills.some(h=>Math.hypot(h.x-x,h.y-y)<1.9)||boulders.some(b=>Math.hypot(b.x-x,b.y-y)<b.cr+.35);
+ const blk=new Uint8Array(M*M),reach=()=>{const[sx0,sy0]=cen(start),st=sy0*M+sx0,sn=new Uint8Array(M*M),q=[st];sn[st]=1;let n=0;while(q.length){const t=q.pop();n++;for(const o of[1,-1,M,-M]){const u=t+o;if(u>=0&&u<M*M&&!sn[u]&&tile[u]&&!blk[u]&&kind[u]!==5){sn[u]=1;q.push(u)}}}return n};
+ let base=reach();
+ const tryPlace=(b)=>{const cov=[];for(let y=Math.floor(b.y)-2;y<=Math.floor(b.y)+2;y++)for(let x=Math.floor(b.x)-2;x<=Math.floor(b.x)+2;x++){const t=y*M+x;if(t<0||t>=M*M||!tile[t]||blk[t])continue;if(bDist(b,x+.5,y+.5)<b.cr+.42)cov.push(t)}
+  for(const t of cov)blk[t]=1;const n=reach();if(n===base-cov.length){base=n;return true}for(const t of cov)blk[t]=0;return false};
+ for(let i=0;i<T;i++){if(i===exit)continue;const nm=rooms[i][0],f=FEAT[nm],sp=shuffle(wallSpots(i,2));
+  if(nm==="Giant's Coffin"&&sp.length){const w=sp[0],a=Math.atan2(w.ny,w.nx),x=w.x+.5+w.nx*.05,y=w.y+.5+w.ny*.05;if(!near(x,y,1.1)){const b={x,y,cr:.55,a:a,kind:'coffin'};if(tryPlace(b)){boulders.push(b);spr.push({k:'boulder',b,x,y,z:0})}}}
+  const n=f==='boulders'?7:i===start?1:1+Math.floor(R()*3);let k=0;
+  for(const w of sp){if(k>=n)break;const r=f==='boulders'?.22+R()*.2:.13+R()*.15,x=w.x+.5-w.nx*.2+(R()-.5)*.3,y=w.y+.5-w.ny*.2+(R()-.5)*.3;if(near(x,y,.9))continue;
+   const b={x,y,r,ry:r*(.7+R()*.5),hz:r*(.7+R()*.4),a:R()*6.28,cr:r*.85,kind:nm==='Pancake Stack'?'slab':'rock'};if(!tryPlace(b))continue;boulders.push(b);spr.push({k:'boulder',b,x,y,z:0});k++}}
+ // saltpeter mining: wooden leaching vats full of cave dirt, and hollow log pipes on little stands
+ const okLine=(x1,y1,x2,y2)=>{for(let k=0;k<=8;k++){const x=x1+(x2-x1)*k/8,y=y1+(y2-y1)*k/8;for(const[ox,oy]of[[.2,0],[-.2,0],[0,.2],[0,-.2]]){const t=Math.floor(y+oy)*M+Math.floor(x+ox);if(!tile[t]||kind[t]===1||kind[t]===5)return false}}return true};
+ const mine=[...Array(T).keys()].filter(i=>FEAT[rooms[i][0]]==='mine');if(exit>=0)mine.push(exit);
+ for(const i of mine){const vats=i===exit?0:rooms[i][0]==='Saltpeter Vats'?3:2,pipes=i===exit?1:2,sp=shuffle(wallSpots(i,1));let nv=0,np=0;
+  for(const w of sp){const a=Math.atan2(w.ny,w.nx);
+   if(nv<vats){const x=w.x+.5-w.nx*.05,y=w.y+.5-w.ny*.05;if(near(x,y,1)||!okLine(x-w.ny*.4,y+w.nx*.4,x+w.ny*.4,y-w.nx*.4))continue;
+    const b={x,y,cr:.42,a,kind:'vat',hx:.3,hy:.42,h:.4};if(tryPlace(b)){boulders.push(b);spr.push({k:'boulder',b,x,y,z:0});nv++}continue}
+   if(np<pipes){const L=.9+R()*.5,ux=-w.ny,uy=w.nx,cx=w.x+.5+w.nx*.15,cy=w.y+.5+w.ny*.15,x1=cx-ux*L,y1=cy-uy*L,x2=cx+ux*L,y2=cy+uy*L;
+    if(near(cx,cy,1)||!okLine(x1,y1,x2,y2))continue;const b={x:cx,y:cy,x1,y1,x2,y2,L,a:Math.atan2(uy,ux),cr:.1,kind:'pipe'};if(tryPlace(b)){boulders.push(b);spr.push({k:'boulder',b,x:cx,y:cy,z:0});np++}}
+   if(nv>=vats&&np>=pipes)break}}
+ const rubble=new Uint8Array(M*M);
+ // worn trail: a packed-down path the explorers wore along the passages (4 cells per tile)
+ const TQ=4,trail=new Uint8Array(M*TQ*M*TQ);
+ for(const[key,pts]of Object.entries(cpath)){const[a,b]=key.split('-').map(Number);const ty=edge[ek(a,b)];if(ty==='river'||ty==='climb')continue;
+  const sm=pts.map((p,i)=>{const q=pts.slice(Math.max(0,i-2),i+3);return[q.reduce((s,v)=>s+v[0],0)/q.length,q.reduce((s,v)=>s+v[1],0)/q.length]});
+  for(let i=0;i<sm.length-1;i++)for(let f=0;f<1;f+=.1){const x=sm[i][0]+(sm[i+1][0]-sm[i][0])*f,y=sm[i][1]+(sm[i+1][1]-sm[i][1])*f,rad=ty==='crawl'?.3:.42;
+   for(let gy=Math.floor((y-rad)*TQ);gy<=Math.floor((y+rad)*TQ);gy++)for(let gx=Math.floor((x-rad)*TQ);gx<=Math.floor((x+rad)*TQ);gx++){if(gx<0||gy<0||gx>=M*TQ||gy>=M*TQ)continue;
+    const d=Math.hypot((gx+.5)/TQ-x,(gy+.5)/TQ-y),v=Math.max(0,1-d/rad)*255|0,j=gy*M*TQ+gx;if(v>trail[j])trail[j]=v}}}
+ const lo={tile,kind,amb,ambT,secret,vein,soot,wallCol,rooms,hills,links,holes:[],floors,ch,boulders,cham,rubble,trail};
+ // keep the roof well above your head anywhere on a mound, so you never poke through it
+ for(const h of hills){const x0=Math.floor(h.x-2.6),x1=Math.floor(h.x+2.6),y0=Math.floor(h.y-2.6),y1=Math.floor(h.y+2.6);
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const t=ty*M+tx;if(t<0||t>=M*M||!tile[t])continue;let m=0;
+   for(let j=0;j<=6;j++)for(let i=0;i<=6;i++)m=Math.max(m,hillSurf(h,tx+i/6,ty+j/6));
+   if(m>0)ch[t]=Math.max(ch[t],.5+m+.5)}}
+ for(const q of spr)if(q.k==='hang')q.z=ch[Math.floor(q.y)*M+Math.floor(q.x)]-.14;
+ return{trail,boulders,cham,rubble,cpath,ch,L:[lo,up],secret,hills,vein,soot,buddyName,buddyRoom,seed,lvl,links,holes:[],start,exit,sink,dx,ds2,edge,ek,rooms,tile,kind,amb,ambT,spr,cen,wallCol,floors};
+}
+
+// ---------- state ----------
+let G,S,K={},T=0,last=0,MODE='intro';
+const SAVE='mammoth-cave-mapper-v1';
+const SLOTS={head:['Head',['helmet','hardhat']],eyes:['Eyes',['nv','echo']],feet:['Feet',['comfy','climb','boots']],knees:['Knees',['kneepads']]};
+const SLOT_OF={};for(const sl in SLOTS)for(const k of SLOTS[sl][1])SLOT_OF[k]=sl;
+const fresh=()=>({level:1,coins:0,bag:[],owned:{},treas:[],asked:[],wear:{},chest:[],caves:{}});
+let P=fresh();try{const v=JSON.parse(localStorage.getItem(SAVE));if(v&&v.level)P={...fresh(),...v}}catch(_){}
+const bagMax=()=>10+(P.owned.pack?4:0);
+function fixP(){if(!P.wear)P.wear={};for(const sl in SLOTS)if(P.wear[sl]===undefined){const k=[...SLOTS[sl][1]].reverse().find(k=>P.owned[k]);if(k)P.wear[sl]=k}
+if(!P.chest)P.chest=[];if(!P.caves)P.caves={};while(P.bag.length>bagMax())P.chest.push(P.bag.pop())}
+fixP();
+const has=k=>!!P.owned[k]&&(!SLOT_OF[k]||P.wear[SLOT_OF[k]]===k);
+// Cloud save: follows George to every place he plays (chat preview, full page, other devices)
+const CL={ref:null,ready:false,busy:false,again:false,last:''};
+const better=(a,b)=>(a.level||1)!==(b.level||1)?(a.level||1)>(b.level||1):(a.savedAt||0)>(b.savedAt||0);
+async function cloudPush(){if(!CL.ref||!CL.ready)return;if(CL.busy){CL.again=true;return}
+ const j=JSON.stringify(P);if(j===CL.last)return;CL.busy=true;
+ try{await CL.ref.set(JSON.parse(j));CL.last=j}catch(e){if(e&&e.code==='unavailable'){setTimeout(cloudPush,1500+Math.random()*2000)}else if(e&&['revoked','invalid_argument','not_granted'].includes(e.code))CL.ref=null}
+ CL.busy=false;if(CL.again){CL.again=false;cloudPush()}}
+const save=()=>{P.savedAt=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(P))}catch(_){}cloudPush()};
+async function cloudInit(){try{
+ const to=new Promise(r=>setTimeout(()=>r(null),10000));
+ const [db,us]=await Promise.race([Promise.all([window.claude&&claude.use?claude.use('db'):null,window.claude&&claude.use?claude.use('user'):null]),to.then(()=>[null,null])]);
+ if(!db||!us)return;const id=await Promise.race([us.id(),to]);if(!id)return;
+ CL.ref=db.collection('data/users/'+id).doc('save');
+ const snap=await Promise.race([CL.ref.get(),to]);if(!snap)return;
+ const c=snap.exists?snap.data():null;CL.ready=true;
+ if(c&&c.level&&better(c,P)){P={...fresh(),...JSON.parse(JSON.stringify(c))};fixP();try{localStorage.setItem(SAVE,JSON.stringify(P))}catch(_){}CL.last=JSON.stringify(P);
+  if(S&&!S.done){newGame();S.cap={t:'Your saved game loaded! Cave '+P.level,a:4}}}
+ else cloudPush();
+}catch(_){}}
+const noMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const roomAt=(x,y)=>Math.min(N-1,Math.max(0,Math.floor(x/RS)))+Math.min(N-1,Math.max(0,Math.floor(y/RS)))*N;
+const tAt=(x,y)=>Math.floor(y)*M+Math.floor(x);
+const cpt=i=>{const[x,y]=G.cen(i);return[x+.5,y+.5]};
+const dark=()=>S.light<=0&&S.glow<=0&&!has('nv');
+const bagN=()=>S.bag.filter(k=>k!=='walkie').length;
+const say=(t,c='')=>{S.log.unshift([t,c]);S.log=S.log.slice(0,4);ui()};
+function breeze(d){return d<=1?'Gray light glows somewhere ahead. Is that daylight?':d<=3?'A cool breeze brushes your face.':d<=6?'The air moves, just barely.':'The air is still and heavy.'}
+
+function newGame(lv){lv=lv||P.level;
+ G=gen(lv*7919+13,lv);
+ const[x,y]=cpt(G.start),d=Object.keys(G.links[G.start])[0];
+ S={x,y,a:ANG[d],light:60,energy:100,water:P.owned.canteen?100:70,glow:0,bag:P.bag.slice(),treas:[],lantern:!!P.owned.lantern,coins:0,mapPct:0,mile:0,quiz:0,modal:false,face:P.wear.face==='bandana',echoT:0,echoCool:0,echoSet:new Set(),flareT:0,flareRoom:-1,dogWarn:0,fv:new Set(),haz:null,hazT:P.level===1?rr(50,75):rr(35,70),brave:0,dug:new Set(),hole:{},stream:false,ride:0,swing:0,digCool:0,bud:null,radio:null,rooms:new Set([G.start]),room:G.start,log:[],over:null,
+  seen:new Uint8Array(M*M),spr:G.spr.map(s=>({...s})),fx:[],pops:[],cap:{t:'The Lighted Path',a:3.5},shake:1.2,hurt:0,flash:0,shadow:0,
+  cool:0,msgCool:0,climbT:-1,trip:0,step:0,time:0,found:0,racc:0,wet:false,endT:0,done:false};
+ S.layer=0;S.Ls=[{seen:S.seen,spr:S.spr,dug:S.dug,hole:S.hole},G.L[1]?{seen:new Uint8Array(M*M),spr:G.L[1].spr.map(x=>({...x})),dug:new Set(),hole:{}}:null];S.upperFound=false;S.mapMode='here';
+ S.replay=lv<P.level;S.best=(P.caves[lv]&&P.caves[lv].best)||0;S.mile=S.replay?Math.floor(S.best/10):0;S.cap={t:'Cave '+lv,a:0};S.shake=0;
+ ui();showIntro();
+}
+function begin(){
+ MODE='play';$('screen').hidden=true;$('game').hidden=false;
+ const eb=$('echo');eb.hidden=!has('echo');eb.querySelector('.digrow').innerHTML=ic('echo')+'<span>Echo<small>Q key</small></span>';
+ const db=$('dig');db.hidden=!P.owned.pickaxe;db.querySelector('.digrow').innerHTML=ic('pickaxe')+'<span>Dig<small>E or space</small></span>';
+ const x=S.x,y=S.y;S.cap={t:'Cave '+G.lvl,a:3.5};S.shake=1.2;
+ if(P.owned.dog)S.spr.push({k:'dog',dog:1,x:S.x+Math.cos(S.a)*1.2,y:S.y+Math.sin(S.a)*1.2,z:0});
+ for(let i=0;i<6;i++)S.spr.push({k:'rock',x:x+Math.cos(S.a)*1.6+rr(-.8,.8),y:y+Math.sin(S.a)*1.6+rr(-.8,.8),z:rr(1,1.6),vz:0,fall:1,life:4});
+ dust(30);
+ say(P.level===1?'CRASH! The path behind you caves in and the lights go out. Your flashlight clicks on. Start mapping!':'CRUNCH! Rocks slide shut behind you. No way back. Map this cave and find the way out!','bad');
+ ui();
+}
+
+// ---------- events ----------
+function linkPts(a,b){const p=G.cpath&&G.cpath[a<b?a+'-'+b:b+'-'+a];if(!p||S.layer===1)return[cpt(b)];return[...(a<b?p:p.slice().reverse()),cpt(b)]}
+function wayPts(rs){const out=[];for(let i=1;i<rs.length;i++){const pts=linkPts(rs[i-1],rs[i]);pts.forEach((q,j)=>out.push([j===pts.length-1?rs[i]:-1,q[0],q[1]]))}return out}
+function pathAhead(r,n){const out=[];for(let i=0;i<n;i++){const nb=Object.values(G.links[r]).sort((a,b)=>G.dx[a]-G.dx[b])[0];if(nb===undefined||G.dx[nb]>=G.dx[r])break;out.push(nb);r=nb}return out}
+function follower(k,r,n,sp,extra){const pts=[[S.x,S.y]];let cur=r;for(const nb of pathAhead(r,n)){pts.push(...linkPts(cur,nb));cur=nb}if(pts.length<2)pts.push(cpt(G.exit));return{k,x:pts[0][0],y:pts[0][1],pts,pi:1,sp,z:0,...extra}}
+function dust(n){for(let i=0;i<n;i++)S.fx.push({k:'dust',x:rr(0,1),y:rr(0,.5),vx:rr(-.05,.05),vy:rr(.02,.12),r:rr(2,6),life:rr(1,2.2)})}
+function pop(t){S.pops.push({t,a:2})}
+function enterRoom(r,prev){
+ S.room=r;if(S.layer===1){S.cap={t:G.rooms[r][0],a:3};if(chance(.25)){S.water=Math.min(100,S.water+0);say(pick2(['It is very quiet up here. Your footsteps crunch on dry sand.','Old crystals crunch under your boots.','You feel like an explorer finding something brand new.']))}return}
+ const first=!S.rooms.has(r);S.rooms.add(r);const name=G.rooms[r][0],f=FEAT[name]||'';
+ if(!dark())S.cap={t:name,a:3};
+ if(S.bud&&!S.told&&(G.dx[r]<=1||r===G.sink)&&!S.hinted){S.hinted=true;say('You found '+(r===G.sink?'a hole up to the sky':'the way out')+'! Tap your walkie-talkie to tell '+G.buddyName+'.','radio')}
+ if(r===G.exit)return;
+ const bd=G.dx[prev],ad=G.dx[r];
+ say(dark()?(ad<bd?'You feel a breath of cooler air.':'The dark air is still.'):(ad<bd?'The air feels a little fresher here.':ad>bd?'The air feels staler here.':'The air feels about the same.'));
+ if(G.soot[r]&&!dark()&&(!S.sootSeen||chance(.3))){S.sootSeen=true;say('The ceiling here is black! Smoke from old torches, lanterns and campfires stained the white limestone.')}
+ if(G.ds2[r]===1)say('Somewhere close, you hear a bird chirp. Strange, this deep underground.');
+ if(!first&&chance(.6))return;
+ if(f==='roost'||chance(.13)){for(let i=0;i<10;i++)S.spr.push(follower('bat',r,3,3.4,{z:rr(.5,.85),dl:i*.12,off:[rr(-.5,.5),rr(-.5,.5)],bat:1}));say('A swarm of bats bursts out of the dark and flaps away. Follow them!')}
+ else if(ad<=3&&S.racc<2&&chance(.6)){S.racc++;S.spr.push(follower('racc',r,4,1.9,{wait:1}));say('A raccoon! Raccoons live near cave entrances. It looks at you, then waddles off. Follow it!','good')}
+ else if(f==='drip'||chance(.1)){S.water=Math.min(100,S.water+12);for(let i=0;i<6;i++)S.spr.push({k:'drop',x:S.x+Math.cos(S.a)*rr(1,2)+rr(-.6,.6),y:S.y+Math.sin(S.a)*rr(1,2)+rr(-.6,.6),z:1,vz:0,fall:1,life:rr(1,3),dl:i*.3});say('Water drips from the ceiling. You catch some and drink. +12 water','good')}
+ else if(f==='echo'||chance(.08)){S.fx.push({k:'ring',r:10,life:1.4},{k:'ring',r:10,life:1.4,dl:.35},{k:'ring',r:10,life:1.4,dl:.7});say('You shout HELLO! Hello... hello... hello...')}
+ else if(f==='crickets'||chance(.1)){for(let i=0;i<5;i++){const a=S.a+rr(-.6,.6),d=rr(1,2.5);S.spr.push({k:'crick',x:S.x+Math.cos(a)*d,y:S.y+Math.sin(a)*d,z:0,vx:rr(-.8,.8),vy:rr(-.8,.8),hop:rr(0,6),life:5})}say('Cave crickets! Their legs are super long so they can feel around in the dark.')}
+ else if(chance(.1)){S.spr.push({k:'sal',x:S.x+Math.cos(S.a)*1.4,y:S.y+Math.sin(S.a)*1.4,z:0,vx:Math.cos(S.a+1.6)*.25,vy:Math.sin(S.a+1.6)*.25,life:8});say('A little orange cave salamander wiggles across the floor.','good')}
+ else if(chance(.12)){S.spr.push({k:'rock',x:S.x+Math.cos(S.a)*1.3,y:S.y+Math.sin(S.a)*1.3,z:1.2,vz:0,fall:1,life:5,big:1,sc:2.2});say('CRACK! A stalactite breaks off the ceiling and smashes right in front of you!','bad')}
+ else if(chance(.1)){S.shadow=1;say('Something HUGE moves on the wall! ...Oh. It is just your own shadow.')}
+ else if(chance(.08)){S.shake=.8;dust(25);say('A low rumble shakes the rock. Dust trickles down. Keep moving.','bad')}
+}
+
+// ---------- movement ----------
+const LKEYS=['trail','boulders','cham','rubble','ch','tile','kind','amb','ambT','secret','vein','soot','wallCol','rooms','hills','links','holes'];
+function setLayer(i){const cur=S.Ls[S.layer];cur.spr=S.spr;cur.seen=S.seen;cur.dug=S.dug;cur.hole=S.hole;
+ const dog=S.spr.find(s=>s.dog);if(dog&&i!==S.layer){cur.spr=cur.spr.filter(s=>s!==dog)}
+ for(const k of LKEYS)G[k]=G.L[i][k];S.layer=i;const L=S.Ls[i];S.seen=L.seen;S.spr=L.spr;S.dug=L.dug;S.hole=L.hole;if(dog&&!S.spr.includes(dog))S.spr.push(dog);S.haz=null;S.echoT=0}
+function goUp(){if(!G.L[1])return;const prev=S.room;let hh=null,bd=9;for(const q of G.hills)if(q.hole){const d=Math.hypot(S.x-q.x,S.y-q.y);if(d<bd){bd=d;hh=q}}const hi=G.hills.indexOf(hh);setLayer(1);const h=G.holes.find(o=>o.to==='hill'&&o.hi===hi)||G.holes[0];S.x=h.x;S.y=h.y;for(const[ox,oy]of[[1,0],[-1,0],[0,1],[0,-1]])if(!solid(h.x+ox,h.y+oy)){S.x=h.x+ox;S.y=h.y+oy;S.a=Math.atan2(oy,ox);break}
+ S.room=roomAt(S.x,S.y);S.fade=1;S.cap={t:G.rooms[S.room][0],a:3};
+ if(!S.upperFound){S.upperFound=true;S.coins+=10;pop('Secret upper level! +10');say('You pull yourself up through the crack in the ceiling... and find a whole SECRET LEVEL of the cave above! +10 coins. Check the 3D layers on your map.','good')}else say('You climb back up into the upper level.');ui()}
+function goDown(i){const h=G.holes[i];setLayer(0);if(h.to==='hill'){const hh=G.hills[h.hi]||G.hills.find(x=>x.hole);S.x=hh.x;S.y=hh.y}else{const[x,y]=cpt(h.to);S.x=x;S.y=y}
+ const prev=S.room;S.room=roomAt(S.x,S.y);S.fade=1;say(h.to==='hill'?'You climb back down onto the big hill.':'You drop down through the hole into a different part of the main cave. The air feels fresher here!','good');if(h.to!=='hill'){S.rooms.add(S.room);S.cap={t:G.rooms[S.room][0],a:3}}ui()}
+function hillSurf(h,x,y){const ex=x-h.x,ey=y-h.y,u=ex*h.c+ey*h.s,v=-ex*h.s+ey*h.c;if(u<-.55)return -1;const a=Math.max(0,(u+.12)/(h.an+.12)),b=v/h.at;if(a>=1||b*b>=1)return -1;return h.h*Math.pow(1-a,.95)*Math.pow(1-b*b,.45)}
+function hillQ(h,x,y){return hillSurf(h,x,y)>0?0:2}
+function hillH(x,y){let m=0;for(const h of G.hills)m=Math.max(m,hillSurf(h,x,y));return m}
+function rockAt(x,y){for(const b of G.boulders){if(bDist(b,x,y)<b.cr+.22)return true}return false}
+function solid(x,y){const tx=Math.floor(x),ty=Math.floor(y);if(tx<0||ty<0||tx>=M||ty>=M)return true;const t=ty*M+tx;return(!G.tile[t]&&!G.secret[t])||G.kind[t]===5}
+function gate(ct){
+ if(has('climb')){if(S.climbT!==ct)say('Your climbing boots grip the rock and up you go.','good');S.climbT=ct;return true}
+ if(S.bag.includes('rope')){S.bag.splice(S.bag.indexOf('rope'),1);S.climbT=ct;say('You tie on your rope and climb the steep rock wall. The rope stays tied there, so it is used up.','good');ui();return true}
+ if(S.cool>0)return false;S.cool=1.4;
+ if(chance(.5)){S.climbT=ct;say('You scramble up the steep rock wall without a rope. Phew!','good');return true}
+ S.energy-=5;S.hurt=1;S.shake=.5;say('You try to climb the rock wall and slide back down. Ouch! A rope would help.','bad');return false}
+function tryMove(nx,ny){
+ const ct=tAt(nx,ny),cur=tAt(S.x,S.y);
+ if(G.kind[ct]===3&&G.kind[cur]!==3&&S.climbT!==ct&&!gate(ct))return;
+ if(G.kind[ct]===5&&S.msgCool<=0){S.msgCool=3;say('Whoa! You stop right at the edge of the Bottomless Pit.','bad')}
+ const r=.28,free=(x,y)=>!solid(x-r,y-r)&&!solid(x+r,y-r)&&!solid(x-r,y+r)&&!solid(x+r,y+r)&&!rockAt(x,y);
+ const ox=S.x,oy=S.y;if(free(nx,S.y))S.x=nx;if(free(S.x,ny))S.y=ny;
+ const dd=Math.hypot(S.x-ox,S.y-oy);if(!dd){if(dark()&&S.msgCool<=0){S.msgCool=2;say('You bump into cold rock.')}return}
+ S.step+=dd*7;{const hNow=hillH(S.x,S.y),hOld=hillH(ox,oy);if(hNow>hOld)S.energy-=(hNow-hOld)*3.5;for(const h of G.hills){if(!h.top&&Math.hypot(S.x-h.x,S.y-h.y)<.4){h.top=true;const r=5;for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const tx=Math.floor(S.x)+x,ty=Math.floor(S.y)+y;if(tx>=0&&ty>=0&&tx<M&&ty<M&&x*x+y*y<=r*r)S.seen[ty*M+tx]=1}pop('Top of the hill!');say('You climb to the top of a big pile of fallen rock. From up here you can see across the whole room!','good');if(h.hole&&G.L[1])say('Wait... there is a dark crack in the ceiling right above you. A secret tunnel going UP!','good')}}}
+ {const st=G.secret[tAt(S.x,S.y)];if(st){for(let t=0;t<M*M;t++)if(G.secret[t]===st){G.tile[t]=1;G.secret[t]=0;S.seen[t]=1}S.coins+=8;pop('Secret tunnel! +8');say('You squeeze through the crack in the wall... it is a SECRET TUNNEL! +8 coins','good')}}if(S.trail){const l=S.trail[S.trail.length-1];if(!l||Math.hypot(l[0]-S.x,l[1]-S.y)>.3)S.trail.push([S.x,S.y])}if(S.haz)S.haz.moved+=dd;const k=G.kind[tAt(S.x,S.y)];
+ const o=P.owned;let e=.17,l=S.lantern?.23:.46;if(k===1&&!o.raft&&!has('boots'))e+=.6;else if(k===2&&!has('boots'))e+=.3;else if(k===4&&!has('kneepads'))e+=.6;if(S.water<=0)e+=.6;if(has('comfy'))e*=.75;
+ S.light=Math.max(0,S.light-l*dd);S.water=Math.max(0,S.water-.36*dd);S.energy-=e*dd;
+ if(S.glow>0){S.glow=Math.max(0,S.glow-dd);if(!S.glow)say('Your glow stick fades out.','bad')}
+ if(k===1&&!S.wet){S.wet=true;for(let i=0;i<16;i++)S.fx.push({k:'splash',x:rr(.3,.7),y:1,vx:rr(-.3,.3),vy:-rr(.4,.9),life:1});if(S.light>0&&!P.owned.drybag&&chance(.25)){S.light=Math.max(0,S.light-8);say('Splash! Water gets in your flashlight and it flickers.','bad')}else say('Splash! You wade into cold water.')}
+ if(k!==1)S.wet=false;
+ if(dark()){S.trip+=dd;if(S.trip>1.2){S.trip=0;if(chance(.12)){S.energy-=5;S.hurt=1;S.shake=.4;say('You trip over a rock in the dark. Ouch!','bad')}}}
+ if(S.light===0&&!S.dead){S.dead=true;say(S.glow>0?'Your flashlight dies, but your glow stick still glows.':'Your flashlight dies. Total darkness. Find something to light!','bad')}
+ if(S.light>0)S.dead=false;
+ const nr=roomAt(S.x,S.y);if(nr!==S.room)enterRoom(nr,S.room);
+}
+function update(dt){
+ if(S.modal)return;
+ if(S.reply){S.reply.t-=dt;if(S.reply.t<=0){radio(S.reply.txt);S.reply=null}}
+ S.digCool-=dt;S.swing=Math.max(0,S.swing-dt);
+ if(S.ride>0){S.ride-=dt;if(S.ride<=0)endRide();return}
+ S.time+=dt;S.cool-=dt;S.msgCool-=dt;
+ S.flareT=Math.max(0,S.flareT-dt);S.echoT=Math.max(0,S.echoT-dt);S.echoCool-=dt;dogTick(dt);finderTick();
+ if(P.owned.dog&&!S.haz&&S.hazT<3&&!S.dogWarn&&S.room!==G.exit){S.dogWarn=1;say('Scout whines and barks at the ceiling. Something is about to happen. Get ready!','bad')}
+ if(S.layer===1){}else if(S.haz)hazTick(dt);else{S.hazT-=dt;if(S.hazT<=0&&S.room!==G.exit){startHaz();S.hazT=rr(40,80)-Math.min(15,P.level*3)}}
+ buddyTick(dt);
+ {const ft=tAt(S.x+Math.cos(S.a)*.9,S.y+Math.sin(S.a)*.9),sc=G.secret[ft];if(sc&&!dark()&&!(S.drafts||(S.drafts={}))[sc]){S.drafts[sc]=1;say('You feel cool air coming through a thin crack in this wall... strange.')}}
+ const fwd=(K.up?1:0)-(K.down?1:0),turn=(K.right?1:0)-(K.left?1:0);
+ S.a+=turn*2.4*dt;
+ S.pitch=Math.max(-90,Math.min(90,(S.pitch||0)+((K.lookup?1:0)-(K.lookdown?1:0))*110*dt));
+ if(fwd){const up=hillH(S.x+Math.cos(S.a)*.2*fwd,S.y+Math.sin(S.a)*.2*fwd)>hillH(S.x,S.y)+.005,k=G.kind[tAt(S.x,S.y)],fl=S.haz&&S.haz.k==='flood'&&S.room===S.haz.room,o=P.owned,wet=k===1||fl,sp=2.3*(wet?(o.raft?1.5:has('boots')?1:.5):k===4?(has('kneepads')?1:.55):k===2?(has('boots')?1:.6):1)*(fwd<0?.6:1)*(S.energy<15?.6:1)*(up?.7:1);tryMove(S.x+Math.cos(S.a)*fwd*sp*dt,S.y+Math.sin(S.a)*fwd*sp*dt)}
+ // pick up
+ for(const s of S.spr){if(s.quiz&&!s.gone&&Math.hypot(s.x-S.x,s.y-S.y)<.75){s.gone=1;openQuiz();return}
+  if(s.buddy&&!S.bud&&Math.hypot(s.x-S.x,s.y-S.y)<1.4){meetBuddy(s);return}}
+ for(const s of S.spr){if(s.gone||!(s.item||s.treas))continue;if(Math.hypot(s.x-S.x,s.y-S.y)<.55){if(s.item&&s.item!=='lantern'&&bagN()>=bagMax()){if(S.msgCool<=0){S.msgCool=3;say('Your backpack is full ('+bagMax()+' of '+bagMax()+')! Use something to make room for the '+ITEMS[s.item][0]+'.','bad')}continue}s.gone=1;S.found++;
+  if(s.item==='lantern'){S.lantern=true;pop("Miner's lantern!");say("You found an old miner's lantern! Your light will last twice as long now.",'good')}
+  else if(s.item){S.bag.push(s.item);pop(ITEMS[s.item][0]+'!');say('You found: '+ITEMS[s.item][0]+'!','good')}
+  else{S.treas.push(s.treas);pop(TREAS[s.treas][0]+'!');say('You found a '+TREAS[s.treas][0]+'! Worth '+TREAS[s.treas][2]+' coins in the shop. '+TREAS[s.treas][1],'good')}}}
+ // sprites
+ for(const s of S.spr){if(s.gone)continue;if(s.dl>0){s.dl-=dt;continue}
+  if(s.life!==undefined){s.life-=dt;if(s.life<=0){s.gone=1;continue}}
+  if(s.fall){s.vz-=6*dt;s.z+=s.vz*dt;if(s.z<=0){s.z=0;s.fall=0;if(s.big){S.shake=1;dust(20);S.hurt=.4}}}
+  if(s.pts){const tg=s.pts[s.pi];if(!tg){if(s.bat)s.life=s.life??.6;else{s.gone=1;if(s.k==='racc')say('The raccoon slips away ahead of you.')}continue}
+   if(s.wait&&Math.hypot(S.x-s.x,S.y-s.y)>4.5)continue;
+   const ox=s.off?s.off[0]:0,oy=s.off?s.off[1]:0,dx=tg[0]+ox*.5-s.x,dy=tg[1]+oy*.5-s.y,d=Math.hypot(dx,dy);
+   if(d<.15)s.pi++;else{s.x+=dx/d*s.sp*dt;s.y+=dy/d*s.sp*dt}
+   if(s.bat)s.z=.55+Math.sin(T*6+s.off[0]*9)*.12}
+  if(s.k==='crick'){s.hop+=dt*6;s.z=Math.abs(Math.sin(s.hop))*.25;const nx=s.x+s.vx*dt,ny=s.y+s.vy*dt;if(solid(nx,ny)){s.vx*=-1;s.vy*=-1}else{s.x=nx;s.y=ny}}
+  if(s.k==='sal'){const nx=s.x+s.vx*dt,ny=s.y+s.vy*dt;if(solid(nx,ny)){s.vx*=-1;s.vy*=-1}else{s.x=nx;s.y=ny}}
+  if(s.fish){s.ang+=rr(-1,1)*dt*2;const nx=s.x+Math.cos(s.ang)*.3*dt,ny=s.y+Math.sin(s.ang)*.3*dt;if(G.kind[tAt(nx,ny)]===1&&G.tile[tAt(nx,ny)]){s.x=nx;s.y=ny}else s.ang+=Math.PI}}
+ S.spr=S.spr.filter(s=>!s.gone);
+ // seen tiles near you
+ const rad=S.light>0?2:S.glow>0?2:1;for(let y=-rad;y<=rad;y++)for(let x=-rad;x<=rad;x++){const tx=Math.floor(S.x)+x,ty=Math.floor(S.y)+y;if(tx>=0&&ty>=0&&tx<M&&ty<M)S.seen[ty*M+tx]=1}
+ // endings and actions
+ const[ex,ey]=cpt(G.exit);if(S.layer===0&&Math.hypot(S.x-ex,S.y-ey)<2.2){together();S.over='exit';ui()}
+ if(S.energy<=0){S.energy=0;S.over='tired';ui()}
+ const act=$('act');
+ let mode='',lab='';
+ if(S.layer===0){const[sx,sy]=cpt(G.sink);if(Math.hypot(S.x-sx,S.y-sy)<1.4){const how=has('climb')?'boots':S.bag.includes('rope')?'rope':'';mode='sink:'+how;lab=how==='boots'?'Climb up the rock with your climbing boots<small>escape through the sinkhole</small>':how==='rope'?'Throw your rope and climb to the sky<small>escape through the sinkhole</small>':'The crack is too high<small>you need a rope or climbing boots</small>'}
+  else if(G.L[1]&&G.hills.some(h=>h.hole&&Math.hypot(S.x-h.x,S.y-h.y)<.6)){mode='up';lab='Climb up into the secret tunnel<small>a dark crack in the ceiling above the hill</small>'}}
+ else{const hi=G.holes.findIndex(h=>Math.hypot(S.x-h.x,S.y-h.y)<.8);if(hi>=0){mode='down:'+hi;lab='Climb back down<small>'+(G.holes[hi].to==='hill'?'to the hill where you came up':'into a cave closer to the exit')+'</small>'}}
+ if(act.dataset.mode!==mode){act.dataset.mode=mode;act.hidden=!mode;act.disabled=mode==='sink:';act.className=mode&&mode!=='sink:'?'go':'';act.innerHTML=lab}
+}
+
+// ---------- 3D renderer ----------
+const BW=320,BH=200,buf=document.createElement('canvas');buf.width=BW;buf.height=BH;
+const bx=buf.getContext('2d'),img=bx.createImageData(BW,BH),pix=new Uint32Array(img.data.buffer),zb=new Float32Array(BW);
+const TS=32,tex=new Float32Array(TS*TS);const vn=(x,y,f)=>{const X=x*f,Y=y*f,ix=Math.floor(X),iy=Math.floor(Y),fx=X-ix,fy=Y-iy,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),h=(a,b)=>hash((a%Math.round(TS*f)+Math.round(TS*f))%Math.round(TS*f),(b%Math.round(TS*f)+Math.round(TS*f))%Math.round(TS*f));return(h(ix,iy)*(1-sx)+h(ix+1,iy)*sx)*(1-sy)+(h(ix,iy+1)*(1-sx)+h(ix+1,iy+1)*sx)*sy};
+for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){const yy=y+2.6*Math.sin(x*Math.PI/16)+1.3*Math.sin(x*Math.PI/8+1.3),band=.9+.06*Math.sin(yy*.7)+.04*Math.sin(yy*2.1),line=(Math.floor(yy)%11===0)?.72:(Math.floor(yy)%11===1?.86:1),crack=1;const blot=.78+.32*vn(x,y,.125)+.12*vn(x,y,.25),streak=(hash(x,7)>.86?.86+.14*((y*.13)%1):1);tex[y*TS+x]=band*line*crack*blot*streak*(.92+.1*hash(x,y))}
+const cone=new Float32Array(BW*BH);let coneR=-1;
+function buildCone(cr){coneR=cr;for(let y=0;y<BH;y++)for(let x=0;x<BW;x++){const a=(x-BW/2)/(BW*cr),b=(y-BH*.5)/(BH*cr*1.3);cone[y*BW+x]=Math.exp(-(a*a+b*b))}}
+let FI=0,FK=.1,GI=0,LR=0,LG=0,LB=0;
+let FLR=-1,FLI=0,NV=false,EF=0;
+function lit(sx,sy,d,t){const c=cone[sy*BW+sx]*FI/(1+d*d*FK),g=GI/(1+d*d*.35),a=G.amb[t],ty=G.ambT[t];
+ LR=c+(ty===2?a*.7:a)+g*.3;LG=c*.9+(ty===2?a*.85:a*.95)+g;LB=c*.72+(ty===2?a:a*.78)+g*.5;if(FLR>=0&&roomAt(t%M,Math.floor(t/M))===FLR){LR+=FLI;LG+=FLI*.55;LB+=FLI*.4}if(NV){const n=.3/(1+d*d*.04);LR+=n*.25;LG+=n;LB+=n*.3}}
+const C=v=>v>255?255:v<0?0:v|0;
+function put(i,r,g,b){pix[i]=0xff000000|(C(b)<<16)|(C(g)<<8)|C(r)}
+const DB=new Float32Array(BW*BH),OBJ3D={mite:1,tite:1,hill:1,dog:1,buddy:1,boulder:1};
+const E=(lx,ly,lz,ax,ay,az,col,em)=>({lx,ly,lz,ax,ay,az,col,em});
+function model(s){const out=[];const mv=s.mv,ph=T*14;
+ if(s.k==='dog'){const br=[150,96,52],dk=[92,58,32],bob=mv?Math.abs(Math.sin(ph))*.02:0;
+  out.push(E(0,0,.19+bob,.18,.085,.085,br),E(.1,0,.2+bob,.09,.08,.09,br),E(.2,0,.3+bob,.075,.07,.07,br),E(.27,0,.28+bob,.055,.04,.035,[196,150,100]),E(.32,0,.29+bob,.02,.02,.02,[20,16,14]),
+   E(.255,.04,.32+bob,.014,.014,.014,[15,12,10]),E(.255,-.04,.32+bob,.014,.014,.014,[15,12,10]),E(.17,.065,.3+bob,.03,.025,.065,dk),E(.17,-.065,.3+bob,.03,.025,.065,dk),
+   E(.13,0,.25+bob,.035,.078,.045,[200,40,36]),E(-.2,0,.27+bob+Math.sin(T*9)*.02,.07,.022,.022,br));
+  for(const[a,b,p]of[[.11,.055,0],[.11,-.055,Math.PI],[-.11,.055,Math.PI],[-.11,-.055,0]])out.push(E(a+(mv?Math.sin(ph+p)*.03:0),b,.075,.03,.03,.08,br))}
+ else{const bl=[60,110,190],sk=[232,184,146],sw=mv?Math.sin(ph*.6)*.05:0;
+  out.push(E(.02+sw,.07,.04,.08,.05,.04,[25,22,20]),E(.02-sw,-.07,.04,.08,.05,.04,[25,22,20]),E(sw*.5,.07,.21,.05,.05,.17,[62,60,58]),E(-sw*.5,-.07,.21,.05,.05,.17,[62,60,58]),
+   E(0,0,.5,.11,.15,.18,bl),E(0,0,.62,.08,.13,.06,bl),E(-.11,0,.52,.05,.11,.13,[120,84,52]),E(-sw,.165,.5,.045,.045,.15,bl),E(sw,-.165,.5,.045,.045,.15,bl),E(-sw,.17,.34,.035,.035,.035,sk),E(sw,-.17,.34,.035,.035,.035,sk),
+   E(0,0,.72,.085,.085,.09,sk),E(.075,.03,.74,.012,.012,.012,[20,16,14]),E(.075,-.03,.74,.012,.012,.012,[20,16,14]),E(0,0,.8,.1,.1,.055,[242,201,76]),E(0,0,.775,.12,.12,.014,[200,160,50]),E(.1,0,.8,.026,.026,.026,[255,240,190],1))}
+ const a=s.ang||0,c=Math.cos(a),sn=Math.sin(a);
+ return out.map(e=>({t:'e',x:s.x+e.lx*c-e.ly*sn,y:s.y+e.lx*sn+e.ly*c,z:e.lz,ax:e.ax,ay:e.ay,az:e.az,c,s:sn,col:e.col,em:e.em}))}
+// tilted box (a broken limestone slab): yaw, pitch, roll -> axes
+function slabQ(x,y,z,a,b,c,yaw,pit,rol,sh){const cp=Math.cos(pit),U=[Math.cos(yaw)*cp,Math.sin(yaw)*cp,Math.sin(pit)],V0=[-Math.sin(yaw),Math.cos(yaw),0],W0=[U[1]*V0[2]-U[2]*V0[1],U[2]*V0[0]-U[0]*V0[2],U[0]*V0[1]-U[1]*V0[0]],
+ cr=Math.cos(rol),sr=Math.sin(rol),V=V0.map((v,i)=>v*cr+W0[i]*sr),W=[U[1]*V[2]-U[2]*V[1],U[2]*V[0]-U[0]*V[2],U[0]*V[1]-U[1]*V[0]];
+ return{t:'B',x,y,z,A:[U,V,W],h:[a,b,c],col:[150*sh,141*sh,126*sh],tex:6}}
+function pileOf(b){if(b.pile)return b.pile;let sd=Math.floor(b.x*137+b.y*311);const rnd=()=>{sd=(sd*16807+11)%2147483647;return sd/2147483647};const r=b.r,out=[],tall=b.kind==='slab'?1.6:1;
+ const nb=2+(rnd()<.5?1:0);let top=0;
+ for(let k=0;k<nb;k++){const ang=rnd()*6.28,d=k?r*.45*rnd():0,a=r*(.62+.3*rnd()),bb=r*(.42+.25*rnd()),c=Math.max(.035,r*(.16+.1*rnd())*tall),pit=(rnd()-.5)*.25,rol=(rnd()-.5)*.25,z=c*.9;
+  out.push(slabQ(b.x+Math.cos(ang)*d,b.y+Math.sin(ang)*d,z,a,bb,c,rnd()*6.28,pit,rol,.85+.25*rnd()));top=Math.max(top,z+c)}
+ const nu=1+Math.floor(rnd()*(b.kind==='slab'?3:2));
+ for(let k=0;k<nu;k++){const ang=rnd()*6.28,d=r*.35*rnd(),a=r*(.38+.25*rnd()),bb=r*(.28+.2*rnd()),c=Math.max(.03,r*(.12+.08*rnd())*tall),pit=(rnd()-.5)*.8,rol=(rnd()-.5)*.6,z=top*.85+c;
+  out.push(slabQ(b.x+Math.cos(ang)*d,b.y+Math.sin(ang)*d,z,a,bb,c,rnd()*6.28,pit,rol,.85+.25*rnd()));top=Math.max(top,z+c+a*Math.abs(Math.sin(pit)))}
+ for(let k=0;k<3;k++){const ang=rnd()*6.28,d=r*(.9+.4*rnd()),a=.03+.04*rnd();out.push(slabQ(b.x+Math.cos(ang)*d,b.y+Math.sin(ang)*d,a*.5,a,a*.8,a*.5,rnd()*6.28,(rnd()-.5)*.5,(rnd()-.5)*.5,.8+.3*rnd()))}
+ b.pileTop=top+.05;return b.pile=out}
+function buildObjs(){const out=[];
+ for(const s of S.spr){if(!OBJ3D[s.k]||s.gone)continue;
+  if(s.k==='mite'){const sc=s.sc||1,r=.09+.06*sc,h=.3+.35*sc;out.push({x:s.x,y:s.y,R:r,z0:0,z1:h,p:[{t:'c',x:s.x,y:s.y,zA:h,k:r/h,lo:0,hi:h,col:[214,202,176],tex:1}]})}
+  else if(s.k==='tite'){const c=G.ch[tAt(s.x,s.y)]||1,hh=s.h*(c>1.6?1.8:1);out.push({x:s.x,y:s.y,R:s.r,z0:c-hh,z1:c,p:[{t:'c',x:s.x,y:s.y,zA:c-hh,k:s.r/hh,lo:c-hh,hi:c,col:[206,196,172],tex:1}]})}
+  else if(s.k==='hill'){const h=s.hill;out.push({x:h.x,y:h.y,R:h.r,z0:0,z1:h.h+.05,p:[{t:'h',hill:h,col:[158,142,118],tex:3}]})}
+  else if(s.k==='boulder'){const b=s.b,col=[146,138,124];let p;
+   if(b.kind==='vat'){const c=Math.cos(b.a),sn=Math.sin(b.a);p=[{t:'b',x:b.x,y:b.y,c,s:sn,hx:b.hx,hy:b.hy,z0:0,z1:b.h,col:[118,86,58],tex:4,open:1}];
+    out.push({x:b.x,y:b.y,R:.62,z0:0,z1:b.h+.02,p});continue}
+   if(b.kind==='pipe'){const c=Math.cos(b.a),sn=Math.sin(b.a),z=.2;p=[{t:'y',x:b.x,y:b.y,c,s:sn,L:b.L,r:.065,z,col:[104,86,68],tex:5}];
+    for(const f of[-.6,.6])p.push({t:'b',x:b.x+c*b.L*f,y:b.y+sn*b.L*f,c,s:sn,hx:.035,hy:.11,z0:0,z1:z-.04,col:[96,72,50],tex:4});
+    out.push({x:b.x,y:b.y,R:b.L+.15,z0:0,z1:z+.08,p});continue}
+   if(b.kind==='coffin'){p=[slabQ(b.x,b.y,.3,.48,1.0,.3,b.a,.04,.06,.92),slabQ(b.x+Math.cos(b.a)*.1,b.y+Math.sin(b.a)*.1,.66,.36,.8,.07,b.a+.05,-.06,.1,1.05)];out.push({x:b.x,y:b.y,R:1.15,z0:0,z1:.85,p});continue}
+   p=pileOf(b);out.push({x:b.x,y:b.y,R:b.r*1.45+.12,z0:0,z1:b.pileTop,p})}
+  else{if(s.lx!==undefined){const mx=s.x-s.lx,my=s.y-s.ly;if(mx*mx+my*my>1e-6){s.ang=Math.atan2(my,mx);s.mv=1}else{s.mv=0;if(s.k==='buddy')s.ang=Math.atan2(S.y-s.y,S.x-s.x)}}s.lx=s.x;s.ly=s.y;
+   out.push({x:s.x,y:s.y,R:s.k==='dog'?.34:.27,z0:0,z1:s.k==='dog'?.42:.88,p:model(s)})}}
+ return out}
+function render3dObjs(px,py,dX,dY,pX,pY,camZ){const objs=buildObjs();if(!objs.length)return;const inv=1/(pX*dY-dX*pY);
+ for(const o of objs){const ox=o.x-px,oy=o.y-py,tx=inv*(dY*ox-dX*oy),ty=inv*(-pY*ox+pX*oy);if(ty<-o.R||ty>16)continue;
+  const tn=Math.max(.06,ty-o.R),tf=ty+o.R;o.tn=Math.max(.04,ty-o.R-.2);o.tf=tf+.2;let x0=BW,x1=0,y0=BH,y1=0;
+  for(const tv of[tn,tf]){for(const dx of[-o.R,o.R]){const sx=BW/2*(1+(tx+dx)/tv);x0=Math.min(x0,sx);x1=Math.max(x1,sx)}for(const z of[o.z0,o.z1]){const sy=HZ+BH*(camZ-z)/tv;y0=Math.min(y0,sy);y1=Math.max(y1,sy)}}
+  if(ty-o.R<.06){x0=0;x1=BW}
+  x0=Math.max(0,Math.floor(x0));x1=Math.min(BW,Math.ceil(x1));y0=Math.max(0,Math.floor(y0));y1=Math.min(BH,Math.ceil(y1));if(x0>=x1||y0>=y1)continue;
+  for(let x=x0;x<x1;x++){const cam=2*x/BW-1,rx=dX+pX*cam,ry=dY+pY*cam;
+   for(let y=y0;y<y1;y++){const i=y*BW+x,vz=-(y-HZ)/BH;let best=DB[i],hp=null,ht=0,cn=null,cu=0,cax=0,hn=null,hu=0,hax=0;
+    for(const q of o.p){let t=-1;
+     if(q.t==='h'){const hl=q.hill,c0=Math.max(.04,o.tn),c1=o.tf,N=26,st=(c1-c0)/N;let prev=c0,hit=-1;
+      for(let k=1;k<=N;k++){const tt=c0+st*k;if(tt>=best)break;const sz=hillSurf(hl,px+rx*tt,py+ry*tt);if(sz>0&&camZ+vz*tt<=sz){hit=tt;break}prev=tt}
+      if(hit>0){let lo=prev,hi=hit;for(let k=0;k<6;k++){const m=(lo+hi)/2,sz=hillSurf(hl,px+rx*m,py+ry*m);if(sz>0&&camZ+vz*m<=sz)hi=m;else lo=m}t=hi}else continue}
+     else if(q.t==='b'||q.t==='y'){const ex=px-q.x,ey=py-q.y,lx=ex*q.c+ey*q.s,ly=-ex*q.s+ey*q.c,dx=rx*q.c+ry*q.s,dy=-rx*q.s+ry*q.c;
+      if(q.t==='b'){let t0=-1e9,t1=1e9,ax=0,sg=0;const sl=[[lx,dx,q.hx,0],[ly,dy,q.hy,1],[camZ-(q.z0+q.z1)/2,vz,(q.z1-q.z0)/2,2]];let bad=false;
+       for(const[o,d,h,k]of sl){if(Math.abs(d)<1e-9){if(Math.abs(o)>h){bad=true;break}continue}let a=(-h-o)/d,b2=(h-o)/d,s2=-1;if(a>b2){const tm=a;a=b2;b2=tm;s2=1}if(a>t0){t0=a;ax=k;sg=s2}if(b2<t1)t1=b2}
+       if(bad||t0>t1||t0<=.02)continue;t=t0;const hx_=lx+dx*t,hy_=ly+dy*t;if(ax===2&&sg===1&&q.open&&Math.abs(hx_)<q.hx-.035&&Math.abs(hy_)<q.hy-.035){cu=9}else cu=ax===0?hy_:ax===1?hx_:hx_+hy_;
+       const n=[0,0,0];n[ax]=sg;cn=[n[0]*q.c-n[1]*q.s,n[0]*q.s+n[1]*q.c,n[2]];cax=ax}
+      else{const lz=camZ-q.z,A=dy*dy+vz*vz,B=2*(ly*dy+lz*vz),C=ly*ly+lz*lz-q.r*q.r,D=B*B-4*A*C;let tc=-1,cap=0;
+       if(D>=0&&A>1e-9){const r1=(-B-Math.sqrt(D))/(2*A);if(r1>.02&&Math.abs(lx+dx*r1)<=q.L)tc=r1}
+       if(tc<0&&Math.abs(dx)>1e-9)for(const e of[-q.L,q.L]){const r2=(e-lx)/dx;if(r2>.02){const yy=ly+dy*r2,zz=lz+vz*r2;if(yy*yy+zz*zz<=q.r*q.r&&(tc<0||r2<tc)){tc=r2;cap=e>0?1:-1;cu=Math.hypot(yy,zz)/q.r}}}
+       if(tc<0)continue;t=tc;if(cap){cn=[cap*q.c,cap*q.s,0];cax=3}else{const yy=ly+dy*t,zz=lz+vz*t;cn=[-yy*q.s,yy*q.c,zz];cu=lx+dx*t;cax=4}}}
+     else if(q.t==='B'){const o=[px-q.x,py-q.y,camZ-q.z];let t0=-1e9,t1=1e9,ax=0,sg=0,bad=false;
+      for(let k=0;k<3;k++){const A=q.A[k],oo=o[0]*A[0]+o[1]*A[1]+o[2]*A[2],d=rx*A[0]+ry*A[1]+vz*A[2],h=q.h[k];if(Math.abs(d)<1e-9){if(Math.abs(oo)>h){bad=true;break}continue}let a=(-h-oo)/d,b2=(h-oo)/d,s2=-1;if(a>b2){const tm=a;a=b2;b2=tm;s2=1}if(a>t0){t0=a;ax=k;sg=s2}if(b2<t1)t1=b2;if(t0>t1){bad=true;break}}
+      if(bad||t0<=.02)continue;t=t0;const A=q.A[ax];cn=[A[0]*sg,A[1]*sg,A[2]*sg];cax=ax;
+      let ed=9;for(let k=0;k<3;k++){if(k===ax)continue;const Ak=q.A[k],c=(o[0]+rx*t)*Ak[0]+(o[1]+ry*t)*Ak[1]+(o[2]+vz*t)*Ak[2];ed=Math.min(ed,q.h[k]-Math.abs(c))}cu=ed}
+     else if(q.t==='e'){const ex=px-q.x,ey=py-q.y,lx=(ex*q.c+ey*q.s)/q.ax,ly=(-ex*q.s+ey*q.c)/q.ay,lz=(camZ-q.z)/q.az,dx=(rx*q.c+ry*q.s)/q.ax,dy=(-rx*q.s+ry*q.c)/q.ay,dz=vz/q.az;
+      const A=dx*dx+dy*dy+dz*dz,B=2*(lx*dx+ly*dy+lz*dz),C=lx*lx+ly*ly+lz*lz-1,D=B*B-4*A*C;if(D<0)continue;t=(-B-Math.sqrt(D))/(2*A);if(q.half&&camZ+vz*t<0)continue}
+     else{const ex=px-q.x,ey=py-q.y,w0=q.zA-camZ,k2=q.k*q.k,A=rx*rx+ry*ry-k2*vz*vz,B=2*(ex*rx+ey*ry)+2*k2*w0*vz,C=ex*ex+ey*ey-k2*w0*w0,D=B*B-4*A*C;if(D<0)continue;const sq=Math.sqrt(D);
+      for(const r of[(-B-sq)/(2*A),(-B+sq)/(2*A)].sort((a,b)=>a-b)){if(r<=.02)continue;const Z=camZ+vz*r;if(Z>=q.lo&&Z<=q.hi){t=r;break}}}
+     if(t>.02&&t<best){best=t;hp=q;ht=t;hn=cn;hu=cu;hax=cax}}
+    if(!hp)continue;
+    const X=px+rx*ht,Y=py+ry*ht,Z=camZ+vz*ht;let nx,ny,nz;
+    if(hp.t==='b'||hp.t==='y'||hp.t==='B'){[nx,ny,nz]=hn}
+    else if(hp.t==='h'){const e=.03,f0=hillSurf(hp.hill,X,Y),fx1=hillSurf(hp.hill,X+e,Y),fy1=hillSurf(hp.hill,X,Y+e);nx=-((fx1>0?fx1:0)-f0)/e;ny=-((fy1>0?fy1:0)-f0)/e;nz=1}
+    else if(hp.t==='e'){const ex=X-hp.x,ey=Y-hp.y,lx=(ex*hp.c+ey*hp.s)/(hp.ax*hp.ax),ly=(-ex*hp.s+ey*hp.c)/(hp.ay*hp.ay);nx=lx*hp.c-ly*hp.s;ny=lx*hp.s+ly*hp.c;nz=(Z-hp.z)/(hp.az*hp.az)}
+    else{nx=X-hp.x;ny=Y-hp.y;nz=hp.k*hp.k*(hp.zA-Z)}
+    const nl=Math.hypot(nx,ny,nz)||1,rl=Math.hypot(rx,ry,vz),lam=Math.max(0,-(nx*rx+ny*ry+nz*vz)/(nl*rl)),top=Math.max(0,nz/nl)*.15;
+    let r=hp.col[0],g=hp.col[1],b=hp.col[2];
+    if(hp.tex===1){const band=.86+.12*Math.sin(Z*55+hash(Math.floor(X*3),Math.floor(Y*3))*6);r*=band;g*=band;b*=band}
+    else if(hp.tex===3){const n1=sn2(X*7+Z*3,Y*7-Z*3),n2=hash(Math.floor(X*26+Z*9),Math.floor(Y*26-Z*9)),m=.72+.42*n1;if(n2<.07){r=72;g=62;b=52}else if(n2>.9){r=200*m;g=188*m;b=164*m}else{r*=m;g*=m;b*=m}}
+    else if(hp.tex===4){if(hu===9){const m=.75+.3*hash(Math.floor(X*30),Math.floor(Y*30));r=118*m;g=96*m;b=74*m}
+      else{const pl=hax===2?hu*9:Z*10,seam=pl-Math.floor(pl),post=hax<2&&Math.abs(hu)>(hax===0?hp.hy:hp.hx)-.035,gr=.82+.22*sn2(X*3+Y*3+Z*40,(hax===2?Z:hu)*60),edge=hax!==2&&(Math.abs(Z-hp.z1)<.025);const m=(post?.62:seam<.15?.5:1)*gr*(edge?1.15:1)*(.92+.12*hash(Math.floor(pl),Math.floor(X*2+Y*2)));r*=m;g*=m;b*=m}}
+    else if(hp.tex===5){if(hax===3){if(hu<.45){r=g=b=8}else{const ring=.8+.2*Math.sin(hu*40);r=150*ring;g=118*ring;b=84*ring}}else{const gr=.78+.3*sn2(hu*2,Math.atan2(nz,Math.hypot(nx,ny))*9),k=hash(Math.floor(hu*7),3)>.86&&Math.sin(hu*40)>.6?.6:1;r*=gr*k;g*=gr*k;b*=gr*k}}
+    else if(hp.tex===6){const q1=sn2(X*9+Z*5,Y*9-Z*5),q2=hash(Math.floor(X*40+Z*13),Math.floor(Y*40-Z*11)),band=.92+.08*Math.sin((X*hn[0]+Y*hn[1])*0+Z*70+q1*3),m=(.82+.3*q1)*band*(hu<.012?.62:hu<.03?.85:1)*(q2<.05?.7:1)*(hax===2&&hn[2]>.5?1.12:1);r*=m;g*=m;b*=m}
+    else if(hp.tex===2){const qq=hash(Math.floor(X*22)+Math.floor(Z*22)*57,Math.floor(Y*22)),q2=sn2(X*4,Y*4+Z*4),m=.8+.3*qq;if(qq<.06){r=70;g=60;b=50}else{r=(q2>.5?178:150)*m;g=(q2>.5?164:134)*m;b=(q2>.5?140:110)*m}}
+    DB[i]=ht;
+    if(hp.em){put(i,r,g,b);continue}
+    const tt=tAt(X,Y);lit(x,y,ht,tt>=0&&tt<M*M?tt:0);const sh=.3+.8*lam+top,sp=hp.tex===1?Math.pow(lam,14)*90:0;
+    put(i,(r*sh+sp)*LR,(g*sh+sp)*LG,(b*sh+sp)*LB)}}}}
+let CHH=null,CPX=0,CPY=0,CCZ=.5,HZ=BH/2;
+// dusty cave dirt with a worn, packed trail and little round limestone chips
+function trailAt(x,y){const T4=G.trail;if(!T4)return 0;const W=M*4,gx=x*4-.5,gy=y*4-.5,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy,s=(a,b)=>a<0||b<0||a>=W||b>=W?0:T4[b*W+a];
+ return((s(ix,iy)*(1-fx)+s(ix+1,iy)*fx)*(1-fy)+(s(ix,iy+1)*(1-fx)+s(ix+1,iy+1)*fx)*fy)/255}
+function dirt(fx,fy,d){const tr0=trailAt(fx+(sn2(fx*3,fy*3)-.5)*.12,fy+(sn2(fx*3+9,fy*3)-.5)*.12),tr=Math.min(1,Math.max(0,(tr0-.25)*2.2)),
+ lo=.82+.2*sn2(fx*.9,fy*.9)+.1*sn2(fx*3.1,fy*3.1),near=d<3,gr=near?.9+.2*hash(Math.floor(fx*48),Math.floor(fy*48)):1,
+ dr=132,dg=110,db=86,tr_=164,tg=147,tb=122;let r=(dr+(tr_-dr)*tr)*lo,g=(dg+(tg-dg)*tr)*lo,b=(db+(tb-db)*tr)*lo;
+ const gk=1+(gr-1)*(1-.6*tr);r*=gk;g*=gk;b*=gk;
+ const ed=tr0>.12&&tr0<.3?.9:1;r*=ed;g*=ed;b*=ed;
+ if(d<5){const S6=5,cx=Math.floor(fx*S6),cy=Math.floor(fy*S6),hx=hash(cx,cy),hy=hash(cy+17,cx+3),hr=hash(cx+5,cy+11);
+  if(hr>.74+tr*.22){const px=(cx+.25+.5*hx)/S6,py=(cy+.25+.5*hy)/S6,rad=(.012+.028*(hr-.74)/.26),q=Math.hypot(fx-px,fy-py);
+   if(q<rad){const sh=.95+.2*(1-q/rad)-(fx-px>0?.15:0);return[150*sh,141*sh,126*sh]}else if(q<rad*1.5&&fx-px>0){r*=.72;g*=.72;b*=.72}}}
+ return[r,g,b]}
+function sn2(x,y){const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);return(hash(ix,iy)*(1-sx)+hash(ix+1,iy)*sx)*(1-sy)+(hash(ix,iy+1)*(1-sx)+hash(ix+1,iy+1)*sx)*sy}
+function wallBump(key,u){const f=u*2.2,ix=Math.floor(f),fr=f-ix,sm=fr*fr*(3-2*fr),n1=hash(key,ix)*(1-sm)+hash(key,ix+1)*sm,f2=u*6.3,i2=Math.floor(f2),r2=f2-i2,s2=r2*r2*(3-2*r2),n2=hash(key+31,i2)*(1-s2)+hash(key+31,i2+1)*s2;return .3*n1+.09*n2}
+function ceilSeg(x,rx,ry,chv,dA,dB,yClip){const hg=chv-CCZ;if(hg<=0)return yClip;
+ const ya=Math.max(yClip,Math.ceil(HZ-BH*hg/Math.max(dA,.0001))),yb=Math.min(Math.min(BH,Math.floor(HZ)),Math.ceil(HZ-BH*hg/dB));
+ for(let y=ya;y<yb;y++){const d=BH*hg/(HZ-y),fx=CPX+rx*d,fy=CPY+ry*d,t=tAt(fx,fy),i=y*BW+x;DB[i]=d;if(t<0||t>=M*M||fx<0||fy<0){put(i,0,0,0);continue}
+  if(CHH){let hit=false;for(const C of CHH){const ex=fx-C.x,ey=fy-C.y,q=(ex*C.c+ey*C.s)**2*9+(-ex*C.s+ey*C.c)**2*.9;if(q<.05+.03*hash(Math.floor(fx*14),Math.floor(fy*14))){put(i,q>.035?34:3,q>.035?30:3,q>.035?26:2);hit=true;break}}if(hit)continue}
+  const n=.72+.3*sn2(fx*1.1,fy*1.1)+.12*sn2(fx*4,fy*4),ri=roomAt(fx,fy);lit(x,y,d,t);
+  if(ri===G.sink&&S.layer===0){const[cx,cy]=cpt(G.sink),q=Math.hypot(fx-cx,fy-cy);if(q<1){put(i,150+80*(1-q),200+40*(1-q),255);continue}}
+  if(FEAT[G.rooms[ri][0]]==='stars'&&S.layer===0&&hash(Math.floor(fx*12),Math.floor(fy*12))>.975){const tw=.5+.5*Math.sin(T*3+fx*9),q=1.4+tw;put(i,255*LR*q,250*LG*q,220*LB*q);continue}
+  if(G.soot[ri]){const sn=.7+.5*hash(Math.floor(fx*3),Math.floor(fy*3));put(i,26*sn*LR,22*sn*LG,20*sn*LB)}else put(i,165*n*LR,158*n*LG,144*n*LB)}
+ return Math.max(yClip,yb)}
+function render3d(){
+ const L=S.light,flick=L>0&&L<15&&Math.random()<.08?.35:1;
+ FI=L>0?(.65+.95*L/100)*flick:0;FK=.035+.22*(1-L/100);GI=S.glow>0?.85:0;
+ if(has('helmet'))FI*=1.2;
+ EF=S.echoT>0?Math.min(1,S.echoT/2):0;
+ FLR=S.flareT>0?S.flareRoom:-1;FLI=Math.min(1,S.flareT/3)*(.85+.15*Math.random());NV=!!has('nv')&&S.light<=0&&S.glow<=0;
+ const cr=+(.28+.26*L/100+(has('helmet')?.08:0)).toFixed(2);if(cr!==coneR)buildCone(cr);
+ const FL=S.haz&&S.haz.k==='flood'?S.haz.room:-1,HO=S.layer===1?G.holes:null,HH=S.layer===0&&G.L[1]?G.hills.filter(h=>h.hole):null;
+ const k=G.kind[tAt(S.x,S.y)],camZ=(k===4?.3:.5)+hillH(S.x,S.y)+(noMotion?0:Math.sin(S.step)*.012);
+ const dX=Math.cos(S.a),dY=Math.sin(S.a),pX=-dY*.66,pY=dX*.66,px=S.x,py=S.y,litR=L>0?2.5+L/100*7:S.glow>0?2.5:0;
+ HZ=BH/2+(S.pitch||0);CHH=HH;CPX=px;CPY=py;CCZ=camZ;
+ for(let x=0;x<BW;x++){
+  const cam=2*x/BW-1,rx=dX+pX*cam,ry=dY+pY*cam;let mx=Math.floor(px),my=Math.floor(py);
+  const ddx=Math.abs(1/rx),ddy=Math.abs(1/ry),sx=rx<0?-1:1,sy=ry<0?-1:1;
+  let sdx=rx<0?(px-mx)*ddx:(mx+1-px)*ddx,sdy=ry<0?(py-my)*ddy:(my+1-py)*ddy,side=0,lc=my*M+mx,wt=lc;
+  const mark=Math.abs(cam)<.6;let yClip=0,prevCh=G.ch[lc]||1,distIn=.0001;
+  for(let i=0;i<80;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}
+   if(mx<0||my<0||mx>=M||my>=M){wt=-1;break}const t=my*M+mx;
+   const dist=side?sdy-ddy:sdx-ddx;if(mark&&dist<litR)S.seen[t]=1;
+   if(!G.tile[t]){wt=t;break}
+   yClip=ceilSeg(x,rx,ry,prevCh,distIn,dist,yClip);
+   const nc=G.ch[t];
+   if(nc<prevCh-.01&&dist>.05){const ya=Math.max(yClip,Math.ceil(HZ-BH*(prevCh-camZ)/dist)),yb=Math.min(BH,Math.ceil(HZ-BH*(nc-camZ)/dist));
+    if(yb>ya){let u=side?px+dist*rx:py+dist*ry;u-=Math.floor(u);const tx2=(u*TS)|0,wc2=G.wallCol[roomAt(mx,my)],sh2=side?.78:.95,so=G.soot[roomAt(mx,my)];
+     for(let y=ya;y<yb;y++){const zW=camZ+(HZ-y)*dist/BH,v=tex[(((zW*TS*.9)|0)&31)*TS+tx2]*sh2*(so?.25:1);lit(x,y,dist,t);put(y*BW+x,wc2[0]*v*LR,wc2[1]*v*LG,wc2[2]*v*LB);DB[y*BW+x]=dist}yClip=yb}}
+   prevCh=nc;distIn=dist;lc=t}
+  let pd=Math.max(.05,side?sdy-ddy:sdx-ddx);
+  let wx=side?px+pd*rx:py+pd*ry;
+  let wkey=0;if(wt>=0){wkey=(side?my*2+1:mx*2)+(S.layer?7777:0);const ad=Math.max(.05,side?Math.abs(ry):Math.abs(rx)),base=pd;let b=wallBump(wkey,wx);for(let it=0;it<2;it++){pd=base+Math.min(1,b/ad);wx=side?px+pd*rx:py+pd*ry;b=wallBump(wkey,wx)}}
+  const wa=wx;
+  zb[x]=pd;wx-=Math.floor(wx);const tx=(wx*TS)|0;
+  yClip=ceilSeg(x,rx,ry,prevCh,distIn,pd,yClip);
+  const h=BH/pd,top=HZ-h*(prevCh-camZ),bot=HZ+h*camZ,y0=Math.max(yClip,Math.ceil(top)),y1=Math.min(BH,Math.ceil(bot));
+  const tint=wt>=0?.9+.18*hash(wt%M,Math.floor(wt/M)):1,wc0=wt>=0?G.wallCol[roomAt(wt%M,Math.floor(wt/M))]:[60,50,40],wc=[wc0[0]*tint,wc0[1]*tint,wc0[2]*(tint*.97)],sh=side?.8:1;
+  const crack=wt>=0&&G.secret[wt],wr=wt>=0?roomAt(wt%M,Math.floor(wt/M)):-1,outside=wr===G.exit,sootW=wr>=0&&G.soot[wr];
+  const echoW=EF>0&&S.echoSet.has(lc);
+  for(let y=y0;y<y1;y++){const fr=(y-top)/(bot-top),zW=camZ+(HZ-y)*pd/BH,ty=((zW*TS*.9)|0)&31,v=tex[ty*TS+tx]*sh;DB[y*BW+x]=pd;
+   if(echoW&&(tx%16===0||ty%16===0||y===y0||y===y1-1)){put(y*BW+x,70*EF,175*EF,255*EF);continue}
+   if(outside){if(fr<.5)put(y*BW+x,190+fr*60,225+fr*20,255);else{const q=.6+.5*hash(tx,ty+((T*2)|0)%2);put(y*BW+x,70*q,150*q,60*q)}continue}
+   if(crack&&(tx===16&&ty%6!==2||(tx===15&&ty%9<2)||(tx===17&&ty%11>8))){lit(x,y,pd,lc);put(y*BW+x,70*LR,62*LG,52*LB);continue}
+   if(wt>=0&&G.rubble[wt]){const q=hash(Math.floor(wa*7)+wt,Math.floor(zW*7)),m=.5+.6*q;lit(x,y,pd,lc);put(y*BW+x,128*m*LR,118*m*LG,104*m*LB);continue}
+   if(wt>=0&&G.vein[wt]&&hash(tx*3+wt%97,ty*5)>.84&&!S.dug.has(wt)){lit(x,y,pd,lc);const q=hash(tx,ty+wt)>.5;put(y*BW+x,(q?235:96)*LR,(q?228:72)*LG,(q?210:50)*LB);continue}
+   if(wt>=0&&S.dug.has(wt)&&tx>9&&tx<23&&zW>.25&&zW<.65){lit(x,y,pd,lc);put(y*BW+x,60*LR,52*LG,44*LB);continue}
+   let sk=1;if(sootW){sk=fr<.5?.12+.88*Math.pow(fr/.5,1.6):1}
+   const dt2=pd<2.5?.9+.2*hash(Math.floor(wa*90)+wkey,Math.floor(zW*90)):1;lit(x,y,pd,lc);put(y*BW+x,wc[0]*v*sk*dt2*LR,wc[1]*v*sk*dt2*LG,wc[2]*v*sk*dt2*LB)}
+  // limestone layers: ledges that stick out from the wall as little shelves
+  if(wt>=0&&!outside&&!echoW&&!G.rubble[wt]&&pd<9){const ad=Math.max(.08,side?Math.abs(ry):Math.abs(rx)),wc1=wc,yLo=Math.max(y0,0),yHi=y1;
+   for(let k=0;k<3;k++){const pres=sn2(wa*.7+k*13.7,wkey*.37+k*5),o=(.07+.07*hash(wkey+k,9))*Math.min(1,Math.max(0,(pres-.36)*3.5));if(o<.01)continue;
+    const zL=.2+.36*k+.1*(hash(wkey,k*7+1)-.5)+.03*Math.sin(wa*1.7+wkey),th=.05+.045*hash(wkey+3,k);if(zL>prevCh-.12)continue;
+    const pdN=Math.max(.05,pd-o/ad),yF1=HZ-BH*(zL-camZ)/pdN,yF0=HZ-BH*(zL-th-camZ)/pdN,yW=HZ-BH*(zL-camZ)/pd,yU=HZ-BH*(zL-th-camZ)/pd;
+    const band=(a,b,f,shade)=>{const ya=Math.max(yLo,Math.ceil(Math.min(a,b))),yb=Math.min(yHi,Math.ceil(Math.max(a,b)));for(let y=ya;y<yb;y++){const i=y*BW+x;if(DB[i]<pdN-.01&&DB[i]<pd-.01)continue;const zz=camZ+(HZ-y)*pdN/BH,v=shade*(f?(.9+.18*hash(Math.floor(wa*40)+k,Math.floor(zz*60))):1)*(tex[(((zz*TS*2.3)|0)&31)*TS+tx]*.5+.55);lit(x,y,pdN,lc);put(i,wc1[0]*v*LR,wc1[1]*v*LG,wc1[2]*v*LB);DB[i]=pdN}};
+    if(camZ>zL)band(yW,yF1,1,1.12);
+    band(yF1,yF0,1,.9*sh);
+    if(camZ<zL-th)band(yF0,yU,0,.36);
+    const ys=Math.max(yF0,camZ<zL-th?yU:yF0),yse=Math.min(yHi,Math.ceil(ys+BH*(.04+o*.9)/pd));for(let y=Math.max(yLo,Math.ceil(ys));y<yse;y++){const i=y*BW+x,c=pix[i],f=.48+.52*(y-ys)/(yse-ys+.01);pix[i]=0xff000000|((((c>>16)&255)*f)<<16)|((((c>>8)&255)*f)<<8)|((c&255)*f)}}}
+  for(let y=y1;y<BH;y++){const d=BH*camZ/(y-HZ);DB[y*BW+x]=d;const fx=px+rx*d,fy=py+ry*d,t=tAt(fx,fy);if(t<0||t>=M*M||fx<0||fy<0){put(y*BW+x,0,0,0);continue}
+   if(EF>0&&S.echoSet.has(t)){const gx=fx-Math.floor(fx),gy=fy-Math.floor(fy);if(gx<.05||gy<.05){put(y*BW+x,50*EF,130*EF,210*EF);continue}}
+   const kd=FL>=0&&roomAt(fx,fy)===FL?1:G.kind[t];let r,g,b;
+   if(kd===5){put(y*BW+x,0,0,0);continue}
+   if(HO){let hit=false;for(const h of HO){const q=(fx-h.x)*(fx-h.x)+(fy-h.y)*(fy-h.y);if(q<.25){lit(x,y,d,t);if(q>.17)put(y*BW+x,120*LR,110*LG,95*LB);else put(y*BW+x,0,0,0);hit=true;break}}if(hit)continue}
+   const hd=S.hole[t];if(hd){const hx=fx-Math.floor(fx)-.5,hy=fy-Math.floor(fy)-.5;if(hx*hx+hy*hy<.02+hd*.012){lit(x,y,d,t);const k=Math.max(.15,1-hd*.14);put(y*BW+x,90*k*LR,76*k*LG,60*k*LB);continue}}
+   if(kd===1){const s=22*Math.sin(T*2.5+fx*5+fy*3);r=36+s*.3;g=98+s;b=104+s}
+   else if(kd===2){r=70;g=52;b=35}else if(kd===3){r=130;g=122;b=108}
+   else{[r,g,b]=dirt(fx,fy,d)}
+   lit(x,y,d,t);put(y*BW+x,r*LR,g*LG,b*LB)}
+ }
+ render3dObjs(px,py,dX,dY,pX,pY,camZ);
+ // sprites
+ const inv=1/(pX*dY-dX*pY),list=[];
+ for(const s of S.spr){if(s.dl>0)continue;const rx=s.x-px,ry=s.y-py,tx=inv*(dY*rx-dX*ry),ty=inv*(-pY*rx+pX*ry);if(ty>.12&&ty<16)list.push([ty,tx,s])}
+ list.sort((a,b)=>b[0]-a[0]);
+ for(const[ty,tx,s]of list){if(OBJ3D[s.k])continue;
+  const key=s.k==='bat'?((T*10+(s.off?s.off[0]*7:0))|0)%2?'bat1':'bat2':s.k,sp=SPR[key];if(!sp)continue;
+  const sc=s.sc||1,hh=BH/ty*sp.sz*sc,ww=hh*sp.w/sp.h,scrX=BW/2*(1+tx/ty),base=HZ+BH/ty*(camZ-s.z),top=base-hh;
+  const cx=Math.max(0,Math.min(BW-1,scrX|0)),cy=Math.max(0,Math.min(BH-1,(base-hh/2)|0)),t=tAt(s.x,s.y);
+  lit(cx,cy,ty,t>=0&&t<M*M?t:0);const glint=(s.item||s.treas||s.quiz)?1.4:1;
+  const x0=Math.max(0,Math.ceil(scrX-ww/2)),x1=Math.min(BW,Math.ceil(scrX+ww/2)),y0=Math.max(0,Math.ceil(top)),y1=Math.min(BH,Math.ceil(base));
+  for(let x=x0;x<x1;x++){if(zb[x]<ty)continue;let u=((x-(scrX-ww/2))/ww*sp.w)|0;if(s.flip)u=sp.w-1-u;
+   for(let y=y0;y<y1;y++){if(DB[y*BW+x]<ty-.05)continue;const v=((y-top)/hh*sp.h)|0,ch=sp.rows[v]&&sp.rows[v][u];if(!ch||ch==='.')continue;const c=PAL[ch],em=EMIT[ch]||0;
+    put(y*BW+x,c[0]*(LR*glint+em),c[1]*(LG*glint+em),c[2]*(LB*glint+em))}}}
+ bx.putImageData(img,0,0);
+}
+
+// ---------- screen overlay ----------
+const cv=$('view'),dc=cv.getContext('2d');let W=640,H=400;
+const fit=()=>{const d=window.devicePixelRatio||1;W=cv.clientWidth||640;H=cv.clientHeight||400;cv.width=Math.round(W*d);cv.height=Math.round(H*d);dc.setTransform(d,0,0,d,0,0)};
+const viewRO=new ResizeObserver(fit);viewRO.observe(cv);fit();
+function overlay(dt){
+ S.shake=Math.max(0,S.shake-dt*1.4);S.hurt=Math.max(0,S.hurt-dt*2);S.flash=Math.max(0,S.flash-dt*1.5);S.shadow=Math.max(0,S.shadow-dt*.4);
+ const sx=noMotion?0:(Math.random()-.5)*S.shake*16,sy=noMotion?0:(Math.random()-.5)*S.shake*12;
+ dc.imageSmoothingEnabled=false;dc.fillStyle='#000';dc.fillRect(0,0,W,H);dc.drawImage(buf,sx-8,sy-6,W+16,H+12);
+ if(S.shadow>0){const p=1-S.shadow,x=W*(-.3+p*1.6);dc.fillStyle='rgba(0,0,0,'+(Math.sin(S.shadow*Math.PI)*.85)+')';dc.beginPath();dc.ellipse(x,H*.45,W*.22,H*.42,0,0,7);dc.fill();dc.beginPath();dc.arc(x,H*.08,W*.08,0,7);dc.fill()}
+ S.fx=S.fx.filter(f=>{if(f.dl>0){f.dl-=dt;return true}f.life-=dt;const a=Math.max(0,Math.min(1,f.life*1.5));
+  if(f.k==='dust'){f.x+=f.vx*dt;f.y+=f.vy*dt;dc.fillStyle='rgba(200,180,150,'+(a*.4)+')';dc.beginPath();dc.arc(f.x*W,f.y*H,f.r,0,7);dc.fill()}
+  if(f.k==='splash'){f.vy+=1.6*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;dc.fillStyle='rgba(160,225,235,'+a+')';dc.beginPath();dc.ellipse(f.x*W,f.y*H,3,5,0,0,7);dc.fill()}
+  if(f.k==='chip'){f.vy+=1.4*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;dc.fillStyle='rgba(225,218,200,'+a+')';dc.fillRect(f.x*W,f.y*H,5,5)}
+  if(f.k==='ering'){f.r+=W*.5*dt;dc.strokeStyle='rgba(110,190,255,'+(a*.8)+')';dc.lineWidth=3;dc.beginPath();dc.arc(W/2,H/2,f.r,0,7);dc.stroke()}
+  if(f.k==='ring'){f.r+=W*.4*dt;dc.strokeStyle='rgba(255,210,122,'+(a*.8)+')';dc.lineWidth=3;dc.beginPath();dc.arc(W/2,H/2,f.r,0,7);dc.stroke()}
+  return f.life>0});
+ // what you hold
+ const bob=noMotion?0:Math.sin(S.step)*4,hx=W*.5,hy=H+bob;
+ if(S.glow>0){dc.save();dc.translate(W*.78,H*.98+bob);dc.rotate(-.35);dc.shadowColor='#7dff9a';dc.shadowBlur=24;dc.fillStyle='#9dffb2';dc.fillRect(-6,-H*.18,12,H*.2);dc.restore()}
+ dc.fillStyle='#2c2c30';dc.beginPath();dc.moveTo(hx-W*.05,hy);dc.lineTo(hx-W*.035,hy-H*.13);dc.lineTo(hx+W*.035,hy-H*.13);dc.lineTo(hx+W*.05,hy);dc.fill();
+ dc.fillStyle=S.light>0?'#ffe7a8':'#55524d';dc.beginPath();dc.ellipse(hx,hy-H*.13,W*.037,H*.018,0,0,7);dc.fill();
+ if(P.owned.pickaxe){const sw=S.swing>0?Math.sin((1-S.swing/.35)*Math.PI)*1.1:0;dc.save();dc.translate(W*.82,H*1.02+bob);dc.rotate(-.5-sw);const L=H*.32;dc.fillStyle='#7c5434';dc.fillRect(-5,-L,10,L);dc.fillStyle='#8a8a92';dc.beginPath();dc.moveTo(-L*.42,-L*.92);dc.quadraticCurveTo(0,-L*1.12,L*.42,-L*.92);dc.lineTo(L*.4,-L*.86);dc.quadraticCurveTo(0,-L*1.02,-L*.4,-L*.86);dc.fill();dc.restore()}
+ if(S.ride>0){const p=1-S.ride/2.6,g=dc.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(10,40,60,.92)');g.addColorStop(1,'rgba(20,90,110,.92)');dc.fillStyle=g;dc.fillRect(0,0,W,H);dc.strokeStyle='rgba(180,240,255,.55)';dc.lineWidth=3;
+  for(let i=0;i<14;i++){const y=(i/14)*H,o=((T*600+i*97)%(W+200))-100;dc.beginPath();dc.moveTo(o,y+Math.sin(T*6+i)*8);dc.lineTo(o+120,y+Math.sin(T*6+i+1)*8);dc.stroke()}
+  dc.textAlign='center';dc.fillStyle='#e8fbff';dc.font='800 '+Math.max(24,W*.06)+'px Bitter,Georgia,serif';dc.fillText(p<.3?'CRACK!':'Whoosh!',W/2,H*.45);dc.font='700 '+Math.max(15,W*.03)+'px "Atkinson Hyperlegible",sans-serif';dc.fillText('Riding the underground stream...',W/2,H*.45+Math.max(30,W*.06))}
+ if(S.haz&&!S.over){const Hz=S.haz;
+  if(Hz.k==='air'&&S.room===Hz.room){dc.fillStyle='rgba(150,160,110,'+(.22+.06*Math.sin(T*3))+')';dc.fillRect(0,0,W,H)}
+  if(Hz.k==='flood'&&S.room===Hz.room){const lv=H*(.88-.1*(1-Hz.t/Hz.max));dc.fillStyle='rgba(40,110,130,.35)';dc.fillRect(0,lv+Math.sin(T*3)*4,W,H)}
+  const fs=Math.max(14,W*.03),bw=Math.min(W*.92,560),bx0=(W-bw)/2,by0=H*.14;dc.fillStyle='rgba(150,30,20,'+(.75+.2*Math.sin(T*8))+')';dc.fillRect(bx0,by0,bw,fs*2.6);
+  dc.fillStyle='#fff';dc.textAlign='center';dc.font='800 '+fs+'px "Atkinson Hyperlegible",sans-serif';dc.fillText(HAZ[Hz.k],W/2,by0+fs*1.35,bw-16);
+  dc.fillStyle='rgba(255,255,255,.85)';dc.fillRect(bx0,by0+fs*2.6-5,bw*Math.max(0,Hz.t/Hz.max),5)}
+ if(S.flareT>0){dc.fillStyle='rgba(255,60,30,'+Math.min(.12,S.flareT/40)+')';dc.fillRect(0,0,W,H)}
+ if(P.owned.finder){const f=S.fdist||99,str=Math.max(0,1-f/8),per=.12+(1-str)*1.1,on=str>0&&(T%per)<per*.45;const x0=14,y0=H-58;
+  dc.fillStyle='rgba(20,20,22,.8)';dc.fillRect(x0,y0,128,44);dc.fillStyle=on?'#7dff9a':'#1f3a26';dc.beginPath();dc.arc(x0+22,y0+22,10,0,7);dc.fill();
+  dc.fillStyle='#efe4d2';dc.textAlign='left';dc.font='700 12px "Atkinson Hyperlegible",sans-serif';dc.fillText('Fossil finder',x0+40,y0+19);dc.fillStyle=str>0?'#7dff9a':'#8a8a8a';dc.fillText(str>.7?'Very close!':str>.35?'Getting warm':str>0?'Faint signal':'Quiet',x0+40,y0+34)}
+ if(S.fade>0){S.fade=Math.max(0,S.fade-dt*1.2);dc.fillStyle='rgba(0,0,0,'+S.fade+')';dc.fillRect(0,0,W,H)}
+ if(S.layer===1){dc.textAlign='left';dc.font='700 '+Math.max(12,W*.022)+'px "Atkinson Hyperlegible",sans-serif';dc.fillStyle='#c8b8ff';dc.fillText('Upper level',16,Math.max(54,W*.1))}
+ // compass and caption
+ const deg=((S.a*180/Math.PI)%360+360)%360,dir=['east','south-east','south','south-west','west','north-west','north','north-east'][Math.round(deg/45)%8];
+ dc.font='700 '+Math.max(13,W*.024)+'px "Atkinson Hyperlegible",sans-serif';dc.textAlign='right';dc.fillStyle='rgba(239,228,210,.85)';dc.fillText('Facing '+dir,W-14,26);
+ dc.fillStyle='#ffd27a';dc.fillText('Mapped '+S.mapPct+'%  ·  '+(P.coins+S.coins)+' coins',W-14,26+Math.max(17,W*.032));
+ if(P.owned.feather&&S.room!==G.exit){const nx=pathAhead(S.room,1)[0],[tx,ty]=nx===undefined?cpt(G.exit):cpt(nx);let d=Math.atan2(ty-S.y,tx-S.x)-S.a;const far=G.dx[S.room]>6;
+  dc.save();dc.translate(W/2,34);dc.rotate(far?Math.sin(T*1.3)*.4:d+Math.PI/2+Math.sin(T*4)*.08);dc.strokeStyle='#efe4d2';dc.lineWidth=2;dc.beginPath();dc.moveTo(0,-14);dc.lineTo(0,10);dc.stroke();
+  dc.fillStyle='#efe4d2';dc.beginPath();dc.ellipse(0,-6,5,11,0,0,7);dc.fill();dc.restore();dc.textAlign='center';dc.font='700 13px "Atkinson Hyperlegible",sans-serif';dc.fillStyle='rgba(239,228,210,.7)';dc.fillText(far?'no breeze yet':'breeze',W/2,62)}
+ if(S.cap.a>0){S.cap.a-=dt;dc.globalAlpha=Math.min(1,S.cap.a);dc.textAlign='left';dc.font='800 '+Math.max(22,W*.05)+'px Bitter,Georgia,serif';dc.fillStyle='#ffd27a';dc.fillText(S.cap.t,16,Math.max(34,W*.065));dc.globalAlpha=1}
+ S.pops=S.pops.filter((p,i)=>{p.a-=dt;dc.globalAlpha=Math.min(1,p.a);dc.textAlign='center';dc.font='800 '+Math.max(22,W*.055)+'px Bitter,Georgia,serif';dc.fillStyle='#ffd27a';dc.fillText(p.t,W/2,H*.45+i*Math.max(26,W*.062)-(2-p.a)*20);dc.globalAlpha=1;return p.a>0});
+ if(S.radio&&S.radio.a>0){S.radio.a-=dt;const fs=Math.max(14,W*.028);dc.font='700 '+fs+'px "Atkinson Hyperlegible",sans-serif';dc.textAlign='center';const words=S.radio.t.split(' '),lines=[];let ln='';for(const w of words){if(dc.measureText(ln+w).width>W*.85){lines.push(ln);ln=''}ln+=w+' '}lines.push(ln);
+  dc.globalAlpha=Math.min(1,S.radio.a);dc.fillStyle='rgba(10,20,40,.75)';const bh=lines.length*fs*1.3+16;dc.fillRect(W*.05,H-bh-H*.2,W*.9,bh);dc.fillStyle='#9cc9ff';lines.forEach((l,i)=>dc.fillText(l.trim(),W/2,H-bh-H*.2+8+fs*(i+1)*1.25-fs*.2));dc.globalAlpha=1}
+ if(dark()){dc.textAlign='center';dc.font='700 '+Math.max(15,W*.03)+'px "Atkinson Hyperlegible",sans-serif';dc.fillStyle='rgba(239,228,210,.45)';dc.fillText('Pitch black. Feel your way...',W/2,H*.5)}
+ if(S.hurt>0){dc.fillStyle='rgba(255,60,40,'+S.hurt*.3+')';dc.fillRect(0,0,W,H)}
+ if(S.flash>0){dc.fillStyle='rgba(255,240,200,'+S.flash*.5+')';dc.fillRect(0,0,W,H)}
+}
+
+// ---------- side UI ----------
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ui(){
+ if(!S)return;const room=G.rooms[S.room],dk=dark();
+ $('room').textContent=dk?'Somewhere in the dark':room[0];
+ $('desc').textContent=dk?'It is pitch black. You cannot see your own hand.':room[1];
+ $('air').textContent=breeze(G.dx[S.room]);
+ $('log').innerHTML=S.log.map(([t,c])=>'<p class="'+c+'">'+esc(t)+'</p>').join('');
+ bars();
+ const cnt={};S.bag.forEach(k=>cnt[k]=(cnt[k]||0)+1);
+ $('bag').innerHTML=Object.keys(cnt).length?Object.entries(cnt).map(([k,c])=>'<button data-use="'+k+'"'+(k==='rope'?' disabled':'')+'>'+ic(k)+'<span>'+ITEMS[k][0]+(c>1?' ×'+c:'')+'<small>'+(k==='rope'?'used up after one climb':k==='walkie'?'tap to talk to '+G.buddyName:'tap to use · '+ITEMS[k][1])+'</small></span></button>').join(''):'<p class="empty">Empty. Keep exploring to find gear.</p>';
+ $('treas').innerHTML=S.treas.length?'Stones and fossils:<span class="chips">'+S.treas.map(t=>'<span class="chip">'+ic(t)+TREAS[t][0]+'</span>').join('')+'</span>':'Stones and fossils: none yet. They sparkle in your light.';
+ {const g=Object.keys(P.owned).filter(k=>GEAR[k]&&has(k));const gt=g.map(k=>GEAR[k][0]);if(S.face)gt.push('Bandana on your face');$('gear').textContent=gt.length?'Gear: '+gt.join(', '):''}
+ $('bagh').textContent='Backpack '+bagN()+' of '+bagMax();
+ $('lvl').textContent=S.replay&&MODE!=='shop'&&MODE!=='home'&&MODE!=='caves'?'Cave '+G.lvl+' (revisit)':'Cave '+P.level;$('coinTop').textContent=P.coins+S.coins;
+}
+function bars(){const b=[['Flashlight',S.light,'var(--lamp)'],...(S.glow>0?[['Glow stick',S.glow/45*100,'#7dff9a']]:[]),['Energy',S.energy,'#9fd07a'],['Water',S.water,'var(--water)']];
+ $('bars').innerHTML=b.map(([n,v,c])=>'<div class="bar"><div class="lab"><span>'+n+'</span><span>'+Math.round(v)+'%</span></div><div class="track"><div class="fill" style="width:'+Math.max(0,Math.min(100,v))+'%;background:'+(v<20?'var(--red)':c)+'"></div></div></div>').join('')}
+const mc=$('map').getContext('2d');
+function mapCheck(){let n=0,tot=0;for(let i=0;i<2;i++){const L=G.L[i],Ls=S.Ls[i];if(!L||!Ls)continue;tot+=L.floors;const sn=i===S.layer?S.seen:Ls.seen;for(let t=0;t<M*M;t++)if(sn[t]&&L.tile[t])n++}S.mapPct=Math.min(100,Math.round(n/tot*100));
+ const m=Math.floor(S.mapPct/10);while(S.mile<m){S.mile++;const c=3+G.lvl;S.coins+=c;pop('Mapped '+S.mile*10+'%! +'+c+' coins');$('coinTop').textContent=P.coins+S.coins}}
+function drawFlat(i){const L=G.L[i],sn=i===S.layer?S.seen:S.Ls[i].seen,c=216/M;
+ for(let t=0;t<M*M;t++){if(!sn[t])continue;const x=t%M,y=Math.floor(t/M),k=L.kind[t];
+  mc.fillStyle=!L.tile[t]?(i?'#3c3a52':'#4a3a2c'):k===1?'#3f8f93':k===2?'#6b5038':k===5?'#000':k===3?'#9a948a':L.ambT[t]===1&&L.amb[t]>.5?'#f4ecc8':(i?'#bcb4e0':'#c9b89a');mc.fillRect(x*c,y*c,c,c)}
+ if(i===0&&G.L[1]){for(const hh of G.L[0].hills.filter(h=>h.hole))if(sn[tAt(hh.x,hh.y)]){mc.strokeStyle='#c8a8ff';mc.lineWidth=2;mc.beginPath();mc.arc(hh.x*c,hh.y*c,4.5,0,7);mc.stroke()}}
+ else for(const h of L.holes)if(sn[tAt(h.x,h.y)]){mc.fillStyle='#000';mc.strokeStyle='#c8a8ff';mc.lineWidth=2;mc.beginPath();mc.arc(h.x*c,h.y*c,4,0,7);mc.fill();mc.stroke()}
+ if(i!==S.layer)return;
+ const[sx,sy]=cpt(G.sink);if(S.layer===0&&S.seen[tAt(sx,sy)]){mc.fillStyle='#62c1c1';mc.beginPath();mc.arc(sx*c,sy*c,4,0,7);mc.fill()}
+ if(S.layer===0&&S.bud&&S.bud.found){const pts=[[S.x,S.y]];{let cur=S.room;for(const nb of pathAhead(S.room,40)){pts.push(...linkPts(cur,nb));cur=nb}}mc.save();mc.setLineDash([4,4]);mc.strokeStyle='#7dff9a';mc.lineWidth=2.5;mc.beginPath();pts.forEach(([x,y],i)=>i?mc.lineTo(x*c,y*c):mc.moveTo(x*c,y*c));mc.stroke();mc.restore()}
+ if(P.owned.finder){mc.fillStyle='#b48cff';for(const t of S.fv)if(!S.dug.has(t))mc.fillRect((t%M)*c,Math.floor(t/M)*c,c,c)}
+ const ds=S.spr.find(s=>s.dog);if(ds){mc.fillStyle='#c98a4b';mc.beginPath();mc.arc(ds.x*c,ds.y*c,3,0,7);mc.fill()}
+ const bs=S.bud&&S.spr.find(s=>s.buddy);if(bs){mc.fillStyle='#6fa8ff';mc.beginPath();mc.arc(bs.x*c,bs.y*c,4,0,7);mc.fill()}
+ mc.fillStyle='#ffd27a';mc.beginPath();mc.arc(S.x*c,S.y*c,4,0,7);mc.fill();mc.strokeStyle='#ffd27a';mc.lineWidth=2;mc.beginPath();mc.moveTo(S.x*c,S.y*c);mc.lineTo((S.x+Math.cos(S.a)*2.2)*c,(S.y+Math.sin(S.a)*2.2)*c);mc.stroke()}
+function draw3d(){const c=216/(M*1.75),lay=S.upperFound?[0,1]:[0],F=[104,16],P2=(x,y,f)=>[108+.85*c*(x-y),f+.425*c*(x+y)];
+ for(const i of lay){const L=G.L[i],sn=i===S.layer?S.seen:S.Ls[i].seen;mc.setTransform(.85*c,.425*c,-.85*c,.425*c,108,F[i]);
+  for(let t=0;t<M*M;t++){if(!sn[t])continue;const k=L.kind[t];mc.fillStyle=!L.tile[t]?(i?'rgba(70,66,100,.95)':'rgba(84,66,50,.95)'):k===1?'#3f8f93':(i?'#bcb4e0':'#c9b89a');mc.fillRect(t%M,Math.floor(t/M),1.02,1.02)}}
+ mc.setTransform(1,0,0,1,0,0);
+ const hh=G.L[0].hills.find(h=>h.hole);if(S.upperFound&&hh&&G.L[1]){mc.strokeStyle='#c8a8ff';mc.lineWidth=2;mc.setLineDash([3,3]);for(const h of G.L[1].holes){const hh2=h.to==='hill'?(G.L[0].hills[h.hi]||hh):null,lx=h.to==='hill'?hh2.x:cpt(h.to)[0],ly=h.to==='hill'?hh2.y:cpt(h.to)[1],[a1,b1]=P2(lx,ly,F[0]),[a2,b2]=P2(h.x,h.y,F[1]);mc.beginPath();mc.moveTo(a1,b1);mc.lineTo(a2,b2);mc.stroke()}mc.setLineDash([])}
+ const[px,py]=P2(S.x,S.y,F[S.layer]);mc.fillStyle='#ffd27a';mc.beginPath();mc.arc(px,py,4,0,7);mc.fill();
+ mc.font='700 11px "Atkinson Hyperlegible",sans-serif';mc.textAlign='left';mc.fillStyle='#a89a86';mc.fillText('Lower level',4,212);if(S.upperFound){mc.fillStyle='#c8b8ff';mc.fillText('Upper level',4,12)}else{mc.fillStyle='#6d6255';mc.fillText('Upper level: not found yet',4,12)}}
+function drawMap(){mapCheck();mc.setTransform(1,0,0,1,0,0);mc.fillStyle='#0d0a08';mc.fillRect(0,0,216,216);const m=S.mapMode||'here';
+ if(m==='3d')draw3d();else drawFlat(m==='here'?S.layer:+m);
+ const tabs=$('maptabs');const want=(S.upperFound?'1':'0')+m;if(tabs.dataset.v!==want){tabs.dataset.v=want;tabs.innerHTML=[['here','Where I am'],['0','Lower level'],['1','Upper level'],['3d','3D layers']].map(([k,n])=>'<button data-map="'+k+'" class="'+(m===k?'go':'')+'"'+(k==='1'&&!S.upperFound?' disabled':'')+'>'+n+'</button>').join('')}}
+
+const coinTag=n=>'<span class="coins"><span class="coin"></span>'+n+'</span>';
+function screen(h){MODE=MODE;$('screen').innerHTML=h;$('screen').hidden=false;$('game').hidden=true;K={};scrollTo(0,0)}
+function showIntro(){MODE='intro';
+ if(S&&S.replay){const b=S.best;screen('<p class="kicker">Cave '+G.lvl+' · revisit</p><h2>Back into Cave '+G.lvl+'</h2><p>You already escaped this cave. It has the same tunnels as before, and new stones, fossils and ranger signs to find.</p><p>'+(b?'Your best map here is '+b+'%. You only get mapping coins for going past that.':'Map more of it to earn mapping coins.')+'</p><p>You are wearing: '+wornText()+'.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="go big" id="begin">Climb down</button><button class="big" id="caves">Your caves</button><button class="big" id="toHome">Go back home</button></div>');return}
+ screen(P.level===1&&!P.coins&&!P.treas.length?
+ '<p class="kicker">Cave 1</p><h2>The Cave Mapper</h2><p>You are a cave mapper. Your job is to climb down into Mammoth Cave, the longest cave in the world, and map as much of it as you can.</p><p>Every part of the cave you see gets drawn on your map, and mapping earns you coins. Keep your eyes open for special stones and fossils too. You can sell them in the shop for even more coins.</p><p>Spend your coins on supplies and cool gear, then head down into the next cave. Each cave is bigger than the last.</p><p>Be ready for danger: cave-ins, floods, bad air and earthquakes can happen at any time. Watch for the red warning and do what it says!</p><p>You are walking the old lighted tour path toward the unmapped part of the cave when the ground starts to shake...</p><button class="go big" id="begin">Start exploring</button>'
+ :'<p class="kicker">Cave '+P.level+'</p><h2>Down into Cave '+P.level+'</h2><p>A new, deeper part of Mammoth Cave'+(P.level>=4?', the biggest one yet':', bigger than the last one')+'. Map as much as you can, grab any stones and fossils you spot, then find the way out.</p><p>You are wearing: '+wornText()+'.</p><p>Your backpack: '+(P.bag.length?Object.entries(P.bag.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{})).map(([k,c])=>ITEMS[k][0]+(c>1?' ×'+c:'')).join(', '):'empty')+'.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="go big" id="begin">Climb down</button><button class="big" id="toShopB">Go back to the shop</button><button class="big" id="toHome">Go back home</button>'+(P.level>1?'<button class="big" id="caves">Your caves</button>':'')+'</div>')}
+function showCaves(){MODE='caves';let h='';for(let i=1;i<P.level;i++){const c=P.caves[i];h+='<button data-replay="'+i+'">Cave '+i+'<small>'+(c&&c.best?'Best map: '+c.best+'%':'Escaped')+(c&&c.treas?' · '+c.treas+' stones and fossils found':'')+'</small><span class="pr">Visit again</span></button>'}
+ screen('<p class="kicker">Your caves</p><h2>Caves you have escaped</h2><p>Go back into any cave you have beaten. Same tunnels, new treasures. You only earn mapping coins for beating your best map.</p>'+(h?'<div class="shop">'+h+'</div>':'<p class="empty">You have not escaped any caves yet.</p>')+'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="go big" data-replay="'+P.level+'">Go to Cave '+P.level+' (newest)</button><button class="big" id="toHome">Go home</button><button class="big" id="toShopB">Go to the shop</button></div>')}
+function finishCave(){
+ const team=S.over!=='tired'&&S.together?10:0;
+ const won=S.over!=='tired',lvl=G.lvl,bonus=won?(S.replay?5:15+5*lvl)+team:0,earned=S.coins;
+ const rec=P.caves[lvl]||{best:0,treas:0};rec.best=Math.max(rec.best,S.mapPct);rec.treas=(rec.treas||0)+S.treas.length;P.caves[lvl]=rec;
+ P.coins+=earned+bonus;S.coins=0;P.treas.push(...S.treas);P.bag=S.bag.filter(k=>k!=='walkie');P.wear.face=S.face?'bandana':'';if(won&&!S.replay)P.level++;save();MODE='results';
+ const tv=S.treas.reduce((a,t)=>a+TREAS[t][2],0);
+ screen('<p class="kicker">Cave '+lvl+'</p><h2>'+(S.over==='exit'?'You made it out!':S.over==='sink'?'Up and out through the sinkhole!':'Rescued by the rangers')+'</h2>'+
+ '<p>'+(won&&S.replay?'You escaped Cave '+lvl+' again! Your newest cave, Cave '+P.level+', is still waiting for you.':won?'You escaped Cave '+lvl+'. Cave '+(lvl+1)+' is waiting, and it is even bigger.':'You got too tired to go on, so the rangers carried you out. You still get paid for the mapping you did. Try Cave '+lvl+' again when you are ready.')+'</p>'+
+ '<div class="res"><div><span>You mapped '+S.mapPct+'% of the cave'+(S.replay?' (best before: '+S.best+'%)':'')+'</span><b>+'+(earned-S.quiz-S.brave)+' coins</b></div>'+(S.quiz?'<div><span>Ranger questions</span><b>+'+S.quiz+' coins</b></div>':'')+(S.brave?'<div><span>Brave mapper bonus</span><b>+'+S.brave+' coins</b></div>':'')+(S.bud?'<div><span>You and '+G.buddyName+' mapped it together</span><b>team!</b></div>':'')+(won?'<div><span>Escape bonus</span><b>+'+(bonus-team)+' coins</b></div>':'')+(team?'<div><span>You and '+G.buddyName+' escaped together!</span><b>+'+team+' coins</b></div>':'')+
+ (S.treas.length?'<div><span class="chips">'+S.treas.map(t=>'<span class="chip">'+ic(t)+TREAS[t][0]+'</span>').join('')+'</span></div>':'')+'<div><span>Stones and fossils found: '+S.treas.length+'</span><b>worth '+tv+' coins</b></div><div><span>Your coins now</span><b>'+P.coins+'</b></div></div>'+
+ '<button class="go big" id="toShop">Go to the shop</button>');ui()}
+function faceHTML(){const n=P.chest.filter(k=>k==='bandana').length+P.bag.filter(k=>k==='bandana').length,on=P.wear.face==='bandana';
+ if(!n&&!on)return'';return'<div class="wearrow"><b>Face</b><div class="wearopts"><button data-face="on" class="'+(on?'go':'')+'"'+(!on&&!n?' disabled':'')+'>'+ic('bandana')+'Bandana'+(on?' (on your face)':' ('+n+' left)')+'</button><button data-face="off" class="'+(on?'':'go')+'">Nothing</button></div></div>'}
+function wearHTML(){const rows=Object.entries(SLOTS).filter(([sl,[,ks]])=>ks.some(k=>P.owned[k]));const fh=faceHTML();
+ if(!rows.length&&fh)return fh;
+ if(!rows.length)return'<p class="empty">You do not own anything to wear yet. Helmets, goggles, boots and knee pads go here.</p>';
+ return rows.map(([sl,[nm,ks]])=>'<div class="wearrow"><b>'+nm+'</b><div class="wearopts">'+ks.filter(k=>P.owned[k]).map(k=>'<button data-wear="'+sl+':'+k+'" class="'+(P.wear[sl]===k?'go':'')+'">'+ic(k)+GEAR[k][0]+'</button>').join('')+'<button data-wear="'+sl+':" class="'+(!P.wear[sl]?'go':'')+'">Nothing</button></div></div>').join('')+fh}
+function wornText(){const w=Object.keys(SLOTS).map(sl=>P.wear[sl]).filter(Boolean).map(k=>GEAR[k][0]);if(P.wear.face==='bandana')w.push('a bandana on your face');return w.length?w.join(', '):'nothing special'}
+function showShop(msg){MODE='shop';
+ const cnt=P.bag.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{}),tv=P.treas.reduce((a,t)=>a+TREAS[t][2],0);
+ screen('<p class="kicker">The Mapper\'s Shop</p><h2>Shop</h2><p>'+coinTag(P.coins)+'</p>'+(msg?'<p>'+esc(msg)+'</p>':'')+
+ '<h3>Sell stones and fossils</h3>'+(P.treas.length?'<div class="shop">'+P.treas.map((t,i)=>'<button data-sell="'+i+'">'+ic(t)+TREAS[t][0]+'<small>'+TREAS[t][1]+'</small><span class="pr">Sell for '+TREAS[t][2]+' coins</span></button>').join('')+'</div><button class="go" data-sellall="1" style="margin-top:10px">Sell everything for '+tv+' coins</button>':'<p class="empty">Nothing to sell yet. Look for things that sparkle in the cave.</p>')+
+ '<h3>Supplies</h3><div class="shop">'+Object.entries(SUPPLY).map(([k,pr])=>{const has=cnt[k]||0,dis=P.coins<pr;return'<button data-buy="'+k+'"'+(dis?' disabled':'')+'>'+ic(k)+ITEMS[k][0]+'<small>'+ITEMS[k][1]+' · '+has+' in backpack'+(P.chest.filter(x=>x===k).length?', '+P.chest.filter(x=>x===k).length+' in chest':'')+'</small><span class="pr">'+pr+' coins'+'</span></button>'}).join('')+'</div>'+
+ '<p style="margin-top:14px">Backpack: '+P.bag.length+' of '+bagMax()+' slots used. <button id="toHome">Go home to your chest and armor</button></p>'+
+ '<h3>Be prepared for danger</h3><div class="res" style="max-width:640px"><div><span><b>Cave-ins:</b> keep moving to get out of the way</span><span>Hard hat helps</span></div><div><span><b>Floods:</b> get out of the room fast</span><span>Dry bag helps</span></div><div><span><b>Bad air:</b> leave the room</span><span>Bandana helps</span></div><div><span><b>Earthquakes:</b> stop and hold still</span><span>Hard hat helps</span></div></div>'+
+ '<h3>Special gear</h3><div class="shop">'+Object.entries(GEAR).map(([k,[n,d,pr]])=>{const own=P.owned[k];return'<button data-gear="'+k+'"'+(own||P.coins<pr?' disabled':'')+'>'+(SPR[k]?ic(k):'')+n+'<small>'+d+'</small><span class="pr">'+(own?(SLOT_OF[k]?(has(k)?'Wearing it':'Owned · at home'):'You own this'):pr+' coins')+(SLOT_OF[k]?' · '+SLOTS[SLOT_OF[k]][0]:'')+'</span></button>'}).join('')+'</div>'+
+ '<div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><button class="big" id="toHome">Go home</button><button class="go big" id="nextCave">Climb down into Cave '+P.level+'</button></div>')}
+function showHome(msg){MODE='home';const grp=a=>a.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{}),bc=grp(P.bag),cc=grp(P.chest),full=P.bag.length>=bagMax();
+ screen('<p class="kicker">Home</p><h2>Pack for Cave '+P.level+'</h2><p>'+coinTag(P.coins)+'</p>'+(msg?'<p>'+esc(msg)+'</p>':'')+
+ '<h3>Backpack · '+P.bag.length+' of '+bagMax()+' slots</h3>'+(P.bag.length?'<div class="shop">'+Object.entries(bc).map(([k,c])=>'<button data-tochest="'+k+'">'+ic(k)+ITEMS[k][0]+' ×'+c+'<small>'+ITEMS[k][1]+'</small><span class="pr">Put 1 in the chest</span></button>').join('')+'</div>':'<p class="empty">Your backpack is empty.</p>')+
+ '<h3>Chest</h3>'+(P.chest.length?'<div class="shop">'+Object.entries(cc).map(([k,c])=>'<button data-fromchest="'+k+'"'+(full?' disabled':'')+'>'+ic(k)+ITEMS[k][0]+' ×'+c+'<small>'+ITEMS[k][1]+'</small><span class="pr">'+(full?'Backpack is full':'Put 1 in your backpack')+'</span></button>').join('')+'</div>':'<p class="empty">Your chest is empty. Extra supplies you buy or leave behind go here.</p>')+
+ '<h3>Armor</h3><p class="how">You can only wear one thing on each body part. The rest stays on your armor rack at home.</p>'+wearHTML()+
+ '<div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="big" id="toShopB">Back to the shop</button>'+(P.level>1?'<button class="big" id="caves">Your caves</button>':'')+'<button class="go big" id="nextCave">Climb down into Cave '+P.level+'</button></div>')}
+function openModal(h){S.modal=true;K={};for(const b of document.querySelectorAll('#pad button'))b.classList.remove('on');$('modal').innerHTML=h;$('modal').hidden=false;const f=$('modal').querySelector('button');if(f)f.focus()}
+function closeModal(){S.modal=false;$('modal').hidden=true;$('modal').innerHTML='';ui()}
+let QZ=null;
+function openQuiz(){
+ let left=QS.map((_,i)=>i).filter(i=>!P.asked.includes(i));if(!left.length){P.asked=[];left=QS.map((_,i)=>i)}
+ const tour=left.filter(i=>QS[i].g),qi=tour.length&&Math.random()<.6?tour[Math.floor(Math.random()*tour.length)]:left[Math.floor(Math.random()*left.length)],q=QS[qi],order=q.o.map((_,i)=>i).sort(()=>Math.random()-.5);
+ P.asked.push(qi);save();QZ={qi,order};
+ openModal('<div class="mbox"><p class="kicker">'+(q.g?'Ranger question sign · From George\'s Mammoth Cave tour':'Ranger question sign')+'</p><h2>'+esc(q.q)+'</h2><div class="opts">'+order.map(i=>'<button data-ans="'+i+'">'+esc(q.o[i])+'</button>').join('')+'</div><button data-teach="1">Teach me<small>Open the Mammoth Cave book for the answer · 4 coins</small></button><p class="how">Answer it yourself for 10 coins.</p></div>')}
+function bookHTML(q,btn){return'<div class="bookwrap"><div class="book"><div class="pg left"><p class="kicker">My Mammoth Cave Book'+(q.g?' · George learned this on a real tour!':'')+'</p><h3>What the question means</h3><p class="q">'+esc(q.q)+'</p><p>'+esc(q.m)+'</p></div><div class="pg right"><h3>The answer</h3><p class="ans">'+esc(q.o[0])+'</p><p>'+esc(q.w)+'</p></div></div>'+btn+'</div>'}
+function answer(i){const q=QS[QZ.qi];
+ if(+i===0){S.coins+=10;S.quiz+=10;pop('+10 coins!');openModal('<div class="mbox"><p class="kicker">Ranger question sign</p><h2 class="ok">Correct! +10 coins</h2><p><b>'+esc(q.o[0])+'.</b> '+esc(q.w)+'</p><button class="go" data-close="1">Back to exploring</button></div>')}
+ else openModal(bookHTML(q,'<p class="no note">Not quite. No coins this time, but now you know!</p><button class="go" data-close="1">Back to exploring</button>'))}
+function teach(){const q=QS[QZ.qi];S.coins+=4;S.quiz+=4;pop('+4 coins');openModal(bookHTML(q,'<button class="go" data-close="1">Got it! +4 coins</button>'))}
+function meetBuddy(s){const n=G.buddyName;
+ openModal('<div class="mbox"><p class="kicker">Another explorer!</p><h2>Hi, I\'m '+n+'!</h2><p>"Whoa, another cave mapper! I got trapped down here when the rocks fell too. Here, take this walkie-talkie so we can talk."</p><p>"Let\'s split up and map this cave together. I\'ll explore the other tunnels. When I find the way out, I\'ll radio you and mark it on your map!"</p><button class="go" data-walkie="1">Take the walkie-talkie</button></div>')}
+function takeWalkie(){const s=S.spr.find(x=>x.buddy);S.bud={vis:new Set([s.room]),path:[],room:s.room,found:false,talk:12,sp:2.7};S.bag.push('walkie');closeModal();say(G.buddyName+' hands you a walkie-talkie and heads off to map. Tap it in your backpack to talk.','radio')}
+function radio(t){S.radio={t:G.buddyName+': '+t,a:5};say(G.buddyName+' on the walkie-talkie: "'+t+'"','radio')}
+function roomPath(a,b){const prev={[a]:-1},q=[a];while(q.length){const r=q.shift();if(r===b)break;for(const n of Object.values(G.links[r]))if(prev[n]===undefined){prev[n]=r;q.push(n)}}const p=[];for(let r=b;r!==-1&&r!==undefined;r=prev[r])p.unshift(r);return p}
+function seekTick(dt){const s=S.spr.find(x=>x.buddy);if(!s||S.bud||S.time<15)return;
+ s.hint=(s.hint||0)-dt;
+ if(!s.path||!s.path.length){if(s.room===S.room)return;s.path=wayPts(roomPath(s.room,S.room).slice(0,2))}
+ const[r,tx,ty]=s.path[0],dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy);
+ if(d<.12){s.path.shift();if(r>=0)s.room=r}else{s.x+=dx/d*1.3*dt;s.y+=dy/d*1.3*dt}
+ const far=roomPath(s.room,S.room).length-1;
+ if(far>=1&&far<=2&&s.hint<=0){s.hint=14;const nx=roomPath(S.room,s.room)[1],[nx2,ny2]=cpt(nx);let a=Math.atan2(ny2-S.y,nx2-S.x)-S.a;a=Math.atan2(Math.sin(a),Math.cos(a));
+  say('You hear someone shouting "Hello? Is anyone down here?" It is coming from '+(Math.abs(a)<.6?'straight ahead':Math.abs(a)>2.4?'behind you':a>0?'your right':'your left')+'!','radio')}}
+function buddyTick(dt){seekTick(dt);const B=S.bud;if(!B)return;const s=S.spr.find(x=>x.buddy);if(!s)return;
+ B.talk-=dt;
+ const rad=2;for(let y=-rad;y<=rad;y++)for(let x=-rad;x<=rad;x++){const tx=Math.floor(s.x)+x,ty=Math.floor(s.y)+y;if(tx>=0&&ty>=0&&tx<M&&ty<M)S.seen[ty*M+tx]=1}
+ if(B.coming!==undefined&&B.coming!==null){if(!B.path.length){if(!B.arrived){B.arrived=true;S.trail=[];radio('I made it! I am right here with you. Let\'s get out of here! I will follow you.')}
+  const tr=S.trail;while(tr.length&&Math.hypot(tr[0][0]-s.x,tr[0][1]-s.y)<.15)tr.shift();if(tr.length>4||Math.hypot(S.x-s.x,S.y-s.y)>1.6){const[tx,ty]=tr.length?tr[0]:[S.x,S.y],dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy)||1;s.x+=dx/d*Math.min(d,3*dt);s.y+=dy/d*Math.min(d,3*dt)}
+  return}}
+ else if(!B.path.length){if(B.found)return;
+  let tgt=-1;const q=[B.room],seen={[B.room]:1},cand=[];while(q.length){const r=q.shift();if(!B.vis.has(r)&&!S.rooms.has(r))cand.push(r);if(cand.length>=3)break;for(const n of Object.values(G.links[r]))if(!seen[n]){seen[n]=1;q.push(n)}}
+  if(cand.length)tgt=Math.random()<.6?cand.sort((a,b)=>G.dx[a]-G.dx[b])[0]:cand[0];else tgt=G.exit;
+  B.path=wayPts(roomPath(B.room,tgt))}
+ const[r,tx,ty]=B.path[0],dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy);
+ if(d<.12){B.path.shift();if(r<0)return;B.room=r;s.room=r;if(!B.vis.has(r)){B.vis.add(r);
+   if(r===G.exit&&B.coming==null){B.found=true;B.path=[];radio('I found the way out! I can see daylight! I put a green trail on your map. Follow it!');return}
+   if(B.talk<=0&&Math.random()<.5){B.talk=18;const nm=G.rooms[r][0];radio(pick2(['Just mapped the '+nm+'. Looks cool in here!','I\'m in the '+nm+' now. No way out yet.','Mapping the '+nm+'. Keep going, we\'ve got this!']))}}}
+ else{s.x+=dx/d*B.sp*dt;s.y+=dy/d*B.sp*dt}}
+const pick2=a=>a[Math.floor(Math.random()*a.length)];
+function together(){const b=S.spr.find(x=>x.buddy);S.together=!!(S.bud&&b&&Math.hypot(b.x-S.x,b.y-S.y)<4.5)}
+function radioCall(){if(!S.bud)return;if(S.layer===1){radio('Your voice sounds far away... like you are ABOVE me! Cool! Come back down when you can.');return}const B=S.bud,n=G.buddyName,atExit=G.dx[S.room]<=1,atSink=S.room===G.sink;
+ if(atExit||atSink){const tgt=atExit?S.room:G.sink;S.told=true;B.coming=tgt;B.arrived=false;B.path=wayPts(roomPath(B.room,tgt));
+  say('You: "'+n+'! I found '+(atExit?'the way out! I can see daylight!':'a hole that goes up to the sky!')+'"','radio');
+  S.reply={t:1.4,txt:atExit?'You found it?! Awesome! I am on my way. Wait for me so we can get out together!':(has('climb')||S.bag.includes('rope')?'A hole to the sky? Nice work! Wait for me, I am coming so we can climb out together!':'A hole up? Cool! You will need a rope or climbing boots to get up. I am coming to help!')};return}
+ if(B.found){const nx=pathAhead(S.room,1)[0];if(nx===undefined){radio('You\'re almost here! Walk toward the light!');return}const[tx,ty]=cpt(nx);let d=Math.atan2(ty-S.y,tx-S.x)-S.a;d=Math.atan2(Math.sin(d),Math.cos(d));
+  radio('Head '+(Math.abs(d)<.6?'straight ahead':Math.abs(d)>2.4?'back behind you':d>0?'to your right':'to your left')+', then follow the green trail on your map!')}
+ else radio(pick2(['Still looking! I\'ve explored '+B.vis.size+' caves so far. I\'ll call when I find the exit.','Nothing yet. Keep mapping, and watch your flashlight!','I hear water over here. Still searching for the way out!']))}
+const HAZ={cavein:'CAVE-IN! Keep moving to get out of the way!',flood:'FLOOD! Water is rising. Get out of this room!',air:'BAD AIR! It is thin and dusty. Leave this room!',quake:'EARTHQUAKE! Stop walking. Hold still until it ends!'};
+function brave(t){S.coins+=5;S.brave+=5;pop('+5 brave bonus');say(t+' +5 coins brave mapper bonus.','good')}
+function startHaz(){S.dogWarn=0;const k=pick2(['cavein','flood','air','quake']);
+ S.haz={k,t:{cavein:3,flood:14,air:12,quake:3.5}[k],max:{cavein:3,flood:14,air:12,quake:3.5}[k],room:S.room,x:S.x,y:S.y,moved:0};
+ say(HAZ[k],'bad');
+ if(k==='cavein'){S.shake=1.2;dust(25)}
+ if(k==='quake'){S.shake=1.5;dust(30)}
+ if(k==='flood'){for(let i=0;i<16;i++)S.fx.push({k:'splash',x:rr(.1,.9),y:1,vx:rr(-.3,.3),vy:-rr(.4,.9),life:1});if(S.light>0&&!P.owned.drybag){S.light=Math.max(0,S.light-15);say('Water splashes your flashlight and it flickers. A dry bag would have kept it safe.','bad')}}
+ if(k==='air'){if(S.face){S.face=false;S.haz.mask=true;say('The bandana on your face keeps the dust out. Breathing is easier! It is used up now.','good')}else if(S.bag.includes('bandana')){S.bag.splice(S.bag.indexOf('bandana'),1);S.haz.mask=true;say('You quickly tie a bandana from your backpack over your face. Breathing is easier! It is used up now.','good')}}
+ ui()}
+function hazTick(dt){const H=S.haz,inRoom=S.room===H.room;H.t-=dt;
+ if(H.k==='cavein'){S.shake=Math.max(S.shake,.5);if(Math.random()<dt*7){const a=S.a+rr(-1,1),d=rr(.3,1.8);S.spr.push({k:'rock',x:H.x+Math.cos(a)*d,y:H.y+Math.sin(a)*d,z:rr(1,1.4),vz:0,fall:1,life:3,sc:rr(1,2.2)})}}
+ if(H.k==='quake'){S.shake=Math.max(S.shake,.9);if(Math.random()<dt*3)dust(4)}
+ if(H.k==='flood'&&inRoom&&!P.owned.raft&&!has('boots'))S.energy-=.7*dt;
+ if(H.k==='air'&&inRoom)S.energy-=(H.mask?.3:1.6)*dt;
+ if((H.k==='flood'||H.k==='air')&&!inRoom){S.haz=null;brave(H.k==='flood'?'You got out of the flood!':'You escaped the bad air!');ui();return}
+ if(H.t>0)return;
+ const hat=has('hardhat')?.35:has('helmet')?.7:1;
+ if(H.k==='cavein'&&S.layer===0&&Math.hypot(S.x-H.x,S.y-H.y)>=1.2&&Math.random()<.25)blockTunnel(H.x,H.y);
+ if(H.k==='cavein'){if(Math.hypot(S.x-H.x,S.y-H.y)>=1.2)brave('Rocks crash down right where you were. You got out of the way!');else{const d=Math.round(22*hat);S.energy-=d;S.hurt=1;S.shake=1;say('Rocks hit you! -'+d+' energy.'+(hat<1?' Your helmet helped a lot.':' A hard hat would help.'),'bad')}}
+ if(H.k==='quake'){if(H.moved<.35)brave('You held still and the shaking stopped. Smart!');else{const d=Math.round(14*hat);S.energy-=d;S.hurt=1;say('You stumbled while the ground shook. -'+d+' energy. Next time, hold still!','bad')}}
+ if(H.k==='flood')say('The water drains away.');
+ if(H.k==='air')say('The air finally clears.');
+ S.haz=null;ui()}
+function dogTick(dt){const d=S.spr.find(x=>x.dog);if(!d)return;
+ if(d.tgt&&d.tgt.gone)d.tgt=null;
+ if(!d.tgt){d.sn=(d.sn||0)-dt;if(d.sn<=0){d.sn=3;const tr=S.spr.find(s=>s.treas&&!s.gone&&Math.hypot(s.x-S.x,s.y-S.y)<5);if(tr){d.tgt=tr;d.barked=0;say('Scout sniffs the air, wags his tail and runs off. He smells something!','good')}}}
+ let bx=S.x,by=S.y;{const sw=Math.sin(T*.45)*.75+Math.sin(T*1.3)*.15;for(const[da,dd]of[[sw,1.6],[sw,1.1],[-sw,1.1],[0,.8]]){const x=S.x+Math.cos(S.a+da)*dd,y=S.y+Math.sin(S.a+da)*dd;if(!solid(x,y)&&!solid((x+S.x)/2,(y+S.y)/2)){bx=x;by=y;break}}}
+ const tx=d.tgt?d.tgt.x:bx,ty=d.tgt?d.tgt.y:by,dx=tx-d.x,dy=ty-d.y,dist=Math.hypot(dx,dy);
+ if(!d.tgt&&dist>5){if(!solid(bx,by)){d.x=bx;d.y=by}else{d.x=S.x;d.y=S.y}return}
+ if(dist>.35){const sp=dist>2?4.2:2.6,nx=d.x+dx/dist*sp*dt,ny=d.y+dy/dist*sp*dt;d.flip=(dx*-Math.sin(S.a)+dy*Math.cos(S.a))<0;if(!solid(nx,ny)){d.x=nx;d.y=ny}else if(d.tgt&&!d.barked){d.barked=1;say('Scout barks at the wall. Woof! Something is close by.','good')}}
+ else if(d.tgt&&!d.barked){d.barked=1;say('Woof! Woof! Scout found something right here!','good')}
+ d.z=dist>.35?Math.abs(Math.sin(T*12))*.04:0}
+function finderTick(){if(!P.owned.finder)return;let best=99;
+ for(const s of S.spr)if(s.treas&&!s.gone)best=Math.min(best,Math.hypot(s.x-S.x,s.y-S.y));
+ const px=Math.floor(S.x),py=Math.floor(S.y);for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){const tx=px+x,ty=py+y;if(tx<0||ty<0||tx>=M||ty>=M)continue;const t=ty*M+tx;if(G.vein[t]&&!S.dug.has(t)){S.fv.add(t);best=Math.min(best,Math.hypot(tx+.5-S.x,ty+.5-S.y))}}
+ S.fdist=best}
+function echo(){if(!S||S.over||S.modal||S.ride>0||!has('echo'))return;if(S.echoCool>0){say('Your echo goggles are still recharging...');return}
+ S.echoCool=6;S.echoT=5;const st=tAt(S.x,S.y),dist={[st]:0},q=[st],set=new Set([st]);
+ while(q.length){const t=q.shift();if(dist[t]>=8)continue;for(const o of[1,-1,M,-M]){const u=t+o;if(u<0||u>=M*M||dist[u]!==undefined)continue;if(G.tile[u]){dist[u]=dist[t]+1;set.add(u);q.push(u)}}}
+ for(const t of set){S.seen[t]=1;for(const o of[1,-1,M,-M])if(!G.tile[t+o])S.seen[t+o]=1}
+ S.echoSet=set;for(let i=0;i<3;i++)S.fx.push({k:'ering',r:10,life:1.3,dl:i*.25});
+ const look=a=>{let d=0;while(d<12){d+=.25;if(solid(S.x+Math.cos(a)*d,S.y+Math.sin(a)*d))break}return d},tell=d=>d>=6?'travels far away. Open tunnel!':d>=2.5?'echoes back from a room.':'bounces right back. Wall!';
+ say('PING! Ahead, the sound '+tell(look(S.a))+' Left, it '+tell(look(S.a-Math.PI/2))+' Right, it '+tell(look(S.a+Math.PI/2)),'radio')}
+function canReachExit(){const st=tAt(S.x,S.y),[ex,ey]=G.cen(G.exit),goal=ey*M+ex,seen=new Uint8Array(M*M),q=[st];seen[st]=1;
+ while(q.length){const t=q.pop();if(t===goal)return true;for(const o of[1,-1,M,-M]){const u=t+o;if(u<0||u>=M*M||seen[u])continue;if((G.tile[u]||G.secret[u])&&G.kind[u]!==5){seen[u]=1;q.push(u)}}}return false}
+function blockTunnel(x,y){const t0=tAt(x,y);if(G.cham[t0]||!G.tile[t0])return;const cx=Math.floor(x),cy=Math.floor(y),set=[];
+ for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const tx=cx+ox,ty=cy+oy,t=ty*M+tx;if(G.tile[t]&&!G.cham[t]&&Math.hypot(tx+.5-S.x,ty+.5-S.y)>.9)set.push(t)}
+ if(!set.length)return;for(const t of set)G.tile[t]=0;
+ if(!canReachExit()){for(const t of set)G.tile[t]=1;return}
+ for(const t of set){G.rubble[t]=1;S.seen[t]=1}dust(30);S.shake=1;
+ say('The rocks pile up and BLOCK the tunnel behind you! You will have to find another way.'+(P.owned.pickaxe?' Or dig through it with your pickaxe!':''),'bad')}
+function treasPick(){const bag=[];for(const k in TREAS)for(let j=0;j<TREAS[k][3];j++)bag.push(k);return bag[Math.floor(Math.random()*bag.length)]}
+function dig(){
+ if(!S||S.over||S.modal||S.ride>0||!P.owned.pickaxe||S.digCool>0)return;S.digCool=.4;S.swing=.35;S.energy-=2;
+ const fx=S.x+Math.cos(S.a)*.85,fy=S.y+Math.sin(S.a)*.85,t=tAt(fx,fy),inMap=fx>1&&fy>1&&fx<M-1&&fy<M-1;
+ for(let i=0;i<8;i++)S.fx.push({k:'chip',x:rr(.4,.6),y:rr(.45,.6),vx:rr(-.35,.35),vy:-rr(.1,.5),life:rr(.5,.9)});
+ if(inMap&&!G.tile[t]&&G.rubble[t]){S.rub=S.rub||{};S.rub[t]=(S.rub[t]||0)+1;S.shake=.3;
+  if(S.rub[t]<3){say(S.rub[t]===1?'Clank! You start digging through the rubble.':'The rubble is loosening... one more swing!');return}
+  const q=[t],done=new Set([t]);while(q.length){const u=q.pop();G.rubble[u]=0;G.tile[u]=1;for(const o of[1,-1,M,-M]){const v=u+o;if(G.rubble[v]&&!done.has(v)){done.add(v);q.push(v)}}}
+  pop('Tunnel cleared!');say('CRASH! You break through the rubble. The tunnel is open again!','good');return}
+ if(inMap&&!G.tile[t]){
+  if(S.dug.has(t)){say('You already dug here. Try another spot.');return}
+  S.dug.add(t);S.shake=.25;
+  if(G.vein[t]||chance(.12)){const k=treasPick();S.treas.push(k);pop(TREAS[k][0]+'!');say('Clink! You chip a '+TREAS[k][0]+' out of the wall! Worth '+TREAS[k][2]+' coins. '+TREAS[k][1],'good')}
+  else say(pick2(['Chip, chip. Just plain limestone here.','Nothing in this rock. Look for walls with dark speckles.','Clank! Only rock. Try a speckled wall.']));
+  return}
+ // digging down
+ if(S.layer===1){say('The floor up here is solid rock above the main cave. No digging down.');return}
+ const here=tAt(S.x,S.y);S.hole[here]=(S.hole[here]||0)+1;const n=S.hole[here];S.shake=.2;
+ if(S.stream){if(n===1)say('You dig down, but you already found the underground stream in this cave.');if(n===3&&chance(.3)){const k=treasPick();S.treas.push(k);pop(TREAS[k][0]+'!');say('You dug up a '+TREAS[k][0]+'!','good')}return}
+ if(S.room===G.exit)return;
+ if(n<6){say(['','You start digging straight down.','The hole gets deeper...','Deeper... the dirt feels damp.','You hear water rushing below you!','One more swing...'][n]);if(n===3&&chance(.35)){const k=treasPick();S.treas.push(k);pop(TREAS[k][0]+'!');say('You dug up a '+TREAS[k][0]+'!','good')}return}
+ S.stream=true;S.ride=2.6;S.shake=1;say('CRACK! The floor breaks open and you slide down into an underground stream!','good')}
+function endRide(){const cur=G.dx[S.room],goal=Math.max(2,Math.ceil(cur/2)),all=G.rooms.map((_,i)=>i).filter(i=>i!==G.exit&&G.dx[i]<cur&&(G.dx[i]>=2||cur<=2));let best=Infinity;for(const i of all)best=Math.min(best,Math.abs(G.dx[i]-goal));const c=all.filter(i=>Math.abs(G.dx[i]-goal)===best),r=c.length?pick2(c):S.room,[x,y]=cpt(r),[ex,ey]=cpt(G.exit),prev=S.room;
+ S.x=x;S.y=y;S.a=Math.atan2(ey-y,ex-x);S.water=Math.min(100,S.water+20);
+ for(let i=0;i<16;i++)S.fx.push({k:'splash',x:rr(.3,.7),y:1,vx:rr(-.3,.3),vy:-rr(.4,.9),life:1});
+ say('The stream carries you through the dark and drops you in a new cave, closer to the exit. The air feels a little fresher. Keep going!','good');enterRoom(roomAt(x,y),prev)}
+function useItem(k){
+ if(S.over)return;if(k==='walkie'){radioCall();return}
+ if(k==='bandana'){if(S.face){say('You already have a bandana on your face.');return}S.bag.splice(S.bag.indexOf('bandana'),1);S.face=true;say('You tie the bandana over your face. It will protect you from bad air one time.','good');ui();return}const i=S.bag.indexOf(k);if(i<0||k==='rope')return;S.bag.splice(i,1);
+ if(k==='battery'){S.light=Math.min(100,S.light+45);S.flash=1;say('Fresh batteries! Your flashlight blazes back on.','good')}
+ if(k==='glow'){S.glow+=45;say('Crack! You shake the glow stick and the cave around you turns green.','good')}
+ if(k==='water'){S.water=Math.min(100,S.water+40);say('Gulp gulp. Much better.','good')}
+ if(k==='trailmix'){S.energy=Math.min(100,S.energy+70);say('Crunchy trail mix with nuts and raisins. Lots of energy! +70','good')}
+ if(k==='firstaid'){S.energy=100;S.hurt=0;say('You patch yourself up with the first aid kit. Full energy!','good')}
+ if(k==='flare'){S.flareT=20;S.flareRoom=S.room;const cx=(S.room%N)*RS,cy=Math.floor(S.room/N)*RS;for(let y=cy;y<cy+RS;y++)for(let x=cx;x<cx+RS;x++)S.seen[y*M+x]=1;S.shake=.2;pop('Flare!');say('FSSSHHH! You light a flare. Red light fills the whole room, and you map every corner of it.','good')}
+ if(k==='whistle'){S.fx.push({k:'ring',r:10,life:1.4},{k:'ring',r:10,life:1.4,dl:.35},{k:'ring',r:10,life:1.4,dl:.7});const nx=pathAhead(S.room,1)[0];if(nx===undefined)say('TWEEET! The echo comes back bright and close. The exit is right here!','good');else{const[tx,ty]=cpt(nx);let d=Math.atan2(ty-S.y,tx-S.x)-S.a;d=Math.atan2(Math.sin(d),Math.cos(d));say('TWEEET! The echo rolls back from '+(Math.abs(d)<.6?'straight ahead':Math.abs(d)>2.4?'behind you':d>0?'your right':'your left')+'. That way leads toward the exit!','good')}}
+ if(k==='snack'){S.energy=Math.min(100,S.energy+35);say('Crunch. You feel stronger.','good')}
+ if(k==='note'){const[ex,ey]=cpt(G.exit);let d=Math.atan2(ey-S.y,ex-S.x)-S.a;d=Math.atan2(Math.sin(d),Math.cos(d));
+  const w=Math.abs(d)<.6?'straight ahead of you':Math.abs(d)>2.4?'behind you':d>0?'off to your right':'off to your left';
+  say('The note says: "Trust the wind. The old entrance is '+w+', about '+G.dx[S.room]+' caves away." The paper crumbles.','good')}
+ ui();
+}
+
+// ---------- input ----------
+const KEYS={KeyR:'lookup',KeyF:'lookdown',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyQ'&&MODE==='play'){e.preventDefault();if(!e.repeat)echo();return}
+ if((e.code==='KeyE'||e.code==='Space')&&MODE==='play'){e.preventDefault();if(!e.repeat)dig();return}const k=KEYS[e.code];if(k){K[k]=true;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)K[k]=false});
+addEventListener('blur',()=>{K={}});
+for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k,on=e=>{e.preventDefault();K[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}},off=()=>{K[k]=false;b.classList.remove('on')};
+ b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault())}
+let drag=null,dragY=0;cv.addEventListener('pointerdown',e=>{drag=e.clientX;dragY=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(drag===null||!S||S.over)return;S.a+=(e.clientX-drag)*.008;drag=e.clientX;S.pitch=Math.max(-90,Math.min(90,(S.pitch||0)-(e.clientY-dragY)*.6*BH/(cv.clientHeight||200)));dragY=e.clientY});
+const endDrag=()=>{drag=null};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+document.addEventListener('pointerdown',()=>{if(MU.on&&(!MU.ctx||MU.ctx.state!=='running'))muInit()},true);
+document.addEventListener('keydown',()=>{if(MU.on&&(!MU.ctx||MU.ctx.state!=='running'))muInit()},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&MU.on&&MU.ctx&&MU.ctx.state!=='running')MU.ctx.resume().catch(()=>{})});
+document.addEventListener('click',e=>{if(MU.on&&(!MU.ctx||MU.ctx.state!=='running'))muInit();const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.use)useItem(b.dataset.use);
+ else if(b.id==='act'){const m=b.dataset.mode||'';if(S.over)return;if(m==='sink:boots'){together();S.over='sink';ui()}else if(m==='sink:rope'){together();S.bag.splice(S.bag.indexOf('rope'),1);S.over='sink';ui()}else if(m==='up')goUp();else if(m.startsWith('down:'))goDown(+m.slice(5))}
+ else if((b.id==='begin'&&trackPlay(),b.id==='begin')){muInit();setTimeout(ding,60);begin()}
+ else if(b.id==='music')muToggle();
+ else if(b.id==='dig')dig();
+ else if(b.id==='echo')echo();
+ else if(b.dataset.ans!==undefined)answer(b.dataset.ans);
+ else if(b.dataset.teach)teach();
+ else if(b.dataset.close)closeModal();
+ else if(b.dataset.walkie)takeWalkie();
+ else if(b.id==='toShop'||b.id==='toShopB')showShop();
+ else if(b.id==='toHome')showHome();
+ else if(b.id==='caves')showCaves();
+ else if(b.dataset.map){S.mapMode=b.dataset.map;drawMap()}
+ else if(b.dataset.replay){newGame(+b.dataset.replay)}
+ else if(b.dataset.tochest){const k=b.dataset.tochest;P.bag.splice(P.bag.indexOf(k),1);P.chest.push(k);save();showHome('Moved to the chest: '+ITEMS[k][0]+'.')}
+ else if(b.dataset.fromchest){const k=b.dataset.fromchest;if(P.bag.length<bagMax()){P.chest.splice(P.chest.indexOf(k),1);P.bag.push(k);save();showHome('Packed in your backpack: '+ITEMS[k][0]+'.')}}
+ else if(b.id==='nextCave')newGame();
+ else if(b.dataset.sell!==undefined){const t=P.treas.splice(+b.dataset.sell,1)[0];P.coins+=TREAS[t][2];save();showShop('Sold your '+TREAS[t][0]+' for '+TREAS[t][2]+' coins!');$('coinTop').textContent=P.coins}
+ else if(b.dataset.sellall){const v=P.treas.reduce((a,t)=>a+TREAS[t][2],0);P.coins+=v;P.treas=[];save();showShop('Sold everything for '+v+' coins!');$('coinTop').textContent=P.coins}
+ else if(b.dataset.buy){const k=b.dataset.buy;if(P.coins>=SUPPLY[k]){P.coins-=SUPPLY[k];const room=P.bag.length<bagMax();(room?P.bag:P.chest).push(k);save();showShop('Bought: '+ITEMS[k][0]+(room?'. It is in your backpack.':'. Your backpack is full, so it went in your chest at home.'));$('coinTop').textContent=P.coins}}
+ else if(b.dataset.face){if(b.dataset.face==='on'&&P.wear.face!=='bandana'){let i=P.chest.indexOf('bandana');if(i>=0)P.chest.splice(i,1);else{i=P.bag.indexOf('bandana');if(i>=0)P.bag.splice(i,1)}if(i>=0)P.wear.face='bandana';save();showHome('You tie a bandana over your face. It will protect you from bad air one time.')}else if(b.dataset.face==='off'&&P.wear.face==='bandana'){P.wear.face='';P.chest.push('bandana');save();showHome('You put the bandana back in your chest.')}}
+ else if(b.dataset.wear!==undefined){const[sl,k]=b.dataset.wear.split(':');P.wear[sl]=k||'';save();showHome(k?'You will wear the '+GEAR[k][0]+' on your '+SLOTS[sl][0].toLowerCase()+'.':'Nothing on your '+SLOTS[sl][0].toLowerCase()+' this time.')}
+ else if(b.dataset.gear){const k=b.dataset.gear;if(!P.owned[k]&&P.coins>=GEAR[k][2]){P.coins-=GEAR[k][2];P.owned[k]=1;if(SLOT_OF[k]&&!P.wear[SLOT_OF[k]])P.wear[SLOT_OF[k]]=k;save();showShop('You got the '+GEAR[k][0]+'! '+GEAR[k][1]);$('coinTop').textContent=P.coins}}
+ else if(b.id==='reset'){if(b.dataset.sure){P=fresh();save();b.textContent='Start over';delete b.dataset.sure;newGame()}else{b.dataset.sure=1;b.textContent='Tap again to erase everything';setTimeout(()=>{if(b.dataset.sure){delete b.dataset.sure;b.textContent='Start over'}},4000)}}
+});
+
+// ---------- music ----------
+const MU={ctx:null,on:true,mood:'',next:0,step:0,bus:{},noise:null};
+try{MU.on=localStorage.getItem('mammoth-music')!=='off'}catch(_){}
+function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlockIOS(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}
+ try{if(!MU.el){const a=document.createElement('audio');a.src=silentWav();a.loop=true;a.setAttribute('playsinline','');a.volume=.01;MU.el=a}const pr=MU.el.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(_){}}
+function ding(){if(!MU.ctx)return;const t=MU.ctx.currentTime+.05;const o=MU.ctx.createOscillator(),g=MU.ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1320,t+.12);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g);g.connect(MU.master);o.start(t);o.stop(t+.55)}
+function muInit(){
+ if(!MU.on)return;unlockIOS();
+ try{if(!MU.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=new AC();MU.ctx=c;
+  const master=c.createGain();master.gain.value=.9;master.connect(c.destination);MU.master=master;
+  const dl=c.createDelay(1);dl.delayTime.value=.38;const fb=c.createGain();fb.gain.value=.38;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;
+  dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(master);MU.wet=dl;
+  for(const m of['explore','danger','triumph']){const g=c.createGain();g.gain.value=0;g.connect(master);const w=c.createGain();w.gain.value=m==='explore'?.6:.25;g.connect(w);w.connect(dl);MU.bus[m]=g}
+  const b=c.createBuffer(1,c.sampleRate*.5,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;MU.noise=b}
+  if(MU.ctx.state==='suspended')MU.ctx.resume()}catch(_){MU.ctx=null}}
+const nf=n=>440*Math.pow(2,(n-69)/12);
+function tone(bus,n,t,dur,type,vol,att=.02,cut=0){const c=MU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=nf(n);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ if(cut){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;o.connect(f);f.connect(g)}else o.connect(g);g.connect(MU.bus[bus]);o.start(t);o.stop(t+dur+.05)}
+function hit(bus,t,dur,vol,hp){const c=MU.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=MU.noise;f.type='highpass';f.frequency.value=hp;
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(MU.bus[bus]);s.start(t);s.stop(t+dur+.02)}
+function kick(bus,t,vol,f0=110){const c=MU.ctx,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(40,t+.18);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);g.connect(MU.bus[bus]);o.start(t);o.stop(t+.35)}
+const MOODS={
+ explore:{dur:.5,play(st,t){const ch=[[45,52,57,60,64],[41,48,53,57,60],[38,45,50,53,57],[40,47,52,56,59]][Math.floor(st/8)%4];
+  if(st%8===0){ch.slice(1).forEach(n=>tone('explore',n,t,4.4,'triangle',.05,1.4));tone('explore',ch[0]-12,t,4.4,'sine',.14,1)}
+  if(st%8!==0&&Math.random()<.32){const sc=[69,72,74,76,79,81];tone('explore',sc[Math.floor(Math.random()*sc.length)],t,1.8,'sine',.07,.01)}
+  if(Math.random()<.05){const o=MU.ctx.createOscillator(),g=MU.ctx.createGain();o.frequency.setValueAtTime(1800,t);o.frequency.exponentialRampToValueAtTime(700,t+.12);g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g);g.connect(MU.bus.explore);o.start(t);o.stop(t+.2)}}},
+ danger:{dur:.19,play(st,t){const r=[45,45,41,43][Math.floor(st/16)%4],tri=[0,3,7,12];
+  tone('danger',(st%2?r:r-12),t,.17,'sawtooth',.07,.005,900);
+  tone('danger',r+24+tri[st%4]+(r===41?1:0),t,.12,'square',.022,.005,3000);
+  if(st%4===0)kick('danger',t,.5);if(st%4===2)hit('danger',t,.14,.18,1200);hit('danger',t,.04,.05,7000)}},
+ triumph:{dur:.3,play(st,t){const ch=[[50,54,57,62],[55,59,62,67],[57,61,64,69],[50,54,57,62]][Math.floor(st/8)%4];
+  if(st%8===0){ch.forEach(n=>tone('triumph',n,t,2.3,'sawtooth',.04,.08,1700));tone('triumph',ch[0]-12,t,2.3,'triangle',.1,.05);kick('triumph',t,.35,90)}
+  if(st%8===4)kick('triumph',t,.25,90);
+  const mel=[ch[0]+12,ch[1]+12,ch[2]+12,ch[3]+12,ch[2]+12,ch[3]+12,ch[1]+24,ch[0]+24];tone('triumph',mel[st%8],t,.35,'triangle',.08,.01)}}
+};
+function setMood(m){if(!MU.ctx||m===MU.mood)return;const c=MU.ctx,now=c.currentTime;MU.mood=m;MU.next=now+.08;MU.step=0;
+ for(const k in MU.bus){const g=MU.bus[k].gain;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(k===m?1:0,now+(k===m?1.2:.8))}}
+function muTick(){if(!MU.ctx||!MU.on)return;
+ let m='explore';if(MODE==='play'&&S&&G){if(S.haz||S.ride>0)m='danger';else if(S.over&&S.over!=='tired'||G.dx[S.room]<=1)m='triumph'}else if(MODE==='results'&&S&&S.over!=='tired')m='triumph';
+ setMood(m);const md=MOODS[MU.mood];if(!md)return;const c=MU.ctx;if(MU.next<c.currentTime)MU.next=c.currentTime+.05;
+ while(MU.next<c.currentTime+.25){try{md.play(MU.step,MU.next)}catch(_){}MU.next+=md.dur;MU.step++}}
+function muToggle(){MU.on=!MU.on;try{localStorage.setItem('mammoth-music',MU.on?'on':'off')}catch(_){}
+ if(MU.on){muInit();setTimeout(ding,60)}else{if(MU.ctx)MU.ctx.suspend();if(MU.el)MU.el.pause()}$('music').textContent=MU.on?'Music: on':'Music: off'}
+
+let barT=0,mapT=0;
+function loop(now){muTick();const dt=Math.min(.05,last?(now-last)/1000:0);last=now;T+=dt;
+ if(G&&S&&MODE==='play'){if(!S.over)update(dt);else{S.endT+=dt;if(S.endT>1.6&&!S.done){S.done=true;finishCave()}}render3d();overlay(dt);barT+=dt;mapT+=dt;if(barT>.3){barT=0;bars()}if(mapT>.25){mapT=0;drawMap()}}
+ requestAnimationFrame(loop)}
+window.__cave=()=>({G,S,K,P,MU,update,enterRoom,begin,newGame,drawMap,goUp,goDown});
+newGame();requestAnimationFrame(loop);cloudInit();$('music').textContent=MU.on?'Music: on':'Music: off';
+}
+</script>
+<p style="text-align:center;font:15px 'Atkinson Hyperlegible',sans-serif;color:#a89a86;margin:28px 0 36px">A George K Games game · <a href="/games/" style="color:#f0c674">← More of George's games</a></p>
+</body>
+</html>
