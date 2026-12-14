@@ -4518,8 +4518,8 @@ function mineUse(){
     if(!g.vaultChest) g.vaultChest = {};
     if(g.vaultChest[S.part]){ say([['💎 The dwarves\' chest', 'Empty! You already found this treasure.']]); return true; }
     g.vaultChest[S.part] = 1; c.chest3.lid.rotation.x = -1.9; const coins = 60*goldMul(); S.gold = (S.gold||0) + coins; S.pot = (S.pot||0) + 2;
-    loot('ruby', 4); loot(c.ore, 8); updateHud(); saveNow(); spawnChips(c.chest3.x, 1.2, c.chest3.z, 0xffd23a, 30);
-    say([['💎 The Dwarf Vault!', `The dwarves' treasure! ${coins} gold 🪙, 4 ♦️ rubies, 8 ${MATS[c.ore].e} ${MATS[c.ore].n.toLowerCase()}, and 2 potions 🧪!`]]); return true; }
+    loot('ruby', 4); loot(c.ore, 8); loot('crown', 3); updateHud(); saveNow(); spawnChips(c.chest3.x, 1.2, c.chest3.z, 0xffd23a, 30);
+    say([['💎 The Dwarf Vault!', `The dwarves' treasure! ${coins} gold 🪙, 4 ♦️ rubies, 8 ${MATS[c.ore].e} ${MATS[c.ore].n.toLowerCase()}, 3 👑 crown shards, and 2 potions 🧪!`]]); return true; }
   return mineChestUse();
 }
 function moreUpdate(c, dt){
@@ -4642,7 +4642,7 @@ const MATS = {
   fire:  {e:'🔴', n:'Fire scales',    from:'the Fire Dragon'},
   frost: {e:'💠', n:'Ice scales',     from:'the Ice Dragon'},
   fang:  {e:'🦷', n:'Queen fangs',    from:'the Raptor Queen'},
-  crown: {e:'👑', n:'Crown shards',   from:'the Dragon King'},
+  crown: {e:'👑', n:'Crown shards',   from:'the Dragon King, dragon rematches, and the Dwarf Vaults'},
 };
 const SETS = {
   copper:   {name:'Copper',   color:0xc87533, main:'copper',   help:'copper', power:'',                                  icon:'🟠', tier:0},
@@ -6381,7 +6381,7 @@ function sqGargLeft(){ return P4 ? P4.enemies.filter(e=>e.side && e.state!=='gon
 function rmLevel(k){ return (sq()[k+'Rm']||0); }   // how many rematches you've WON
 function rmHpMul(n){ return 1 + 0.3*n; }
 function rmDmgMul(n){ return 1 + 0.15*n; }
-function rmReward(n){ return {scales: 4 + 2*n, gold: 15*n}; }
+function rmReward(n){ return {scales: 4 + 2*n, gold: 15*n, crown: 2}; }   // 👑 every rematch win also gives 2 crown shards
 function rmName(base, f){ return f && f.rematch ? base + ' ' + '★'.repeat(Math.min(f.rematch, 5)) + (f.rematch > 5 ? '+' + (f.rematch-5) : '') : base; }
 const RMC = {   // each dragon's first-fight health, its scales, and its name
   fire:    {base:160, mat:'fire',  who:'🔥 Fire Dragon'},
@@ -6391,16 +6391,16 @@ const RMC = {   // each dragon's first-fight health, its scales, and its name
 };
 function rmAsk(k, title, color, go){
   const n = rmLevel(k) + 1, base = RMC[k].base, r = rmReward(n);
-  ask(title, `Want a rematch? This will be rematch #${n}, and I'll be STRONGER: ❤️ ${Math.round(base*rmHpMul(n))} health (I had ${base} the first time) and my attacks hit ${Math.round((rmDmgMul(n)-1)*100)}% harder. Beat me and you win ${r.scales} ${MATS[RMC[k].mat].e} scales and ${r.gold} gold!`, 'Rematch! ⚔️', 'Not now', go);
+  ask(title, `Want a rematch? This will be rematch #${n}, and I'll be STRONGER: ❤️ ${Math.round(base*rmHpMul(n))} health (I had ${base} the first time) and my attacks hit ${Math.round((rmDmgMul(n)-1)*100)}% harder. Beat me and you win ${r.scales} ${MATS[RMC[k].mat].e} scales, ${r.crown} 👑 crown shards and ${r.gold} gold!`, 'Rematch! ⚔️', 'Not now', go);
 }
 function rmWin(k, f){
   const n = f.rematch, r = rmReward(n), mat = RMC[k].mat;
   sq()[k+'Rm'] = n; f.rematch = 0;
   if(f.fd){ f.max = f.baseMax; f.fd.dragon.scale.setScalar(f.baseScale); f.state = 'friend'; }
-  loot(mat, r.scales); S.gold = (S.gold||0) + r.gold*goldMul(); S.hp = S.maxHp; sqBoost(false); updateHud(); saveNow();
+  loot(mat, r.scales); loot('crown', r.crown); S.gold = (S.gold||0) + r.gold*goldMul(); S.hp = S.maxHp; sqBoost(false); updateHud(); saveNow();
   const who = RMC[k].who;
   say([[who, n >= 3 ? `*huff, puff* ...Rematch #${n}, and you STILL won?! You are the greatest knight in the whole kingdom.` : `*happy rumble* What a fight! You're getting really good, knight.`],
-       ['🏆 Rematch won!', `You won ${r.scales} ${MATS[mat].e} ${MATS[mat].n.toLowerCase()} and ${r.gold*goldMul()} gold 🪙! Talk to the dragon again whenever you want rematch #${n+1}. It'll be even stronger!`]]);
+       ['🏆 Rematch won!', `You won ${r.scales} ${MATS[mat].e} ${MATS[mat].n.toLowerCase()}, ${r.crown} 👑 crown shards and ${r.gold*goldMul()} gold 🪙! Talk to the dragon again whenever you want rematch #${n+1}. It'll be even stronger!`]]);
 }
 function sqFireBuild(){
   const FD = buildDragon({main:0xc8381a, dark:0x7a1a0a, belly:0xffb84a, spike:0xffd23a, spikeGlow:true, wing:0xff7a2a, wingGlow:0x6a1a00, eye:0xfff27a, eyeGlow:0xaa6a00});
@@ -8680,7 +8680,7 @@ $('mapClose').onclick = closeMap;
 // test hook
 window.__dk = { UA, bowAct, get arrows(){return _sqArrows;}, get P6(){return P6;}, buildAct, get P5(){return P5;}, wild:()=>sqWildList(), openMap, travelTo, sqFireHit, get sq(){return sq();}, sqGargLeft, sqGargCheck,  sailToPart4, boltAct, get P4(){return P4;}, canStand4:(x,z)=>canStand4(x,z), kit:{THREE, scene, camera, renderer, buildDragon, beaModel, sorcererModel, VILLAGERS, shieldModel, swordModel, M, mesh, L1root, L2root, L3root, knight, marker, sun, hemi, sea}, carrotAct, pieAct, p3WallBetween:(a,b,c,d)=>p3WallBetween(a,b,c,d), speedAct, strengthAct, potionAct, step:(n)=>{ for(let i=0;i<n;i++){ if(!paused) update(0.05); time+=0.05; animate(0.05); } }, sailToPart3, get P3(){return P3;}, canStand3:(x,z)=>canStand3(x,z), sailToPart2, get P2(){return P2;}, canStand2: (x,z)=>canStand2(x,z), heightAt2, VILLAGE, PLOTS, CAMPS, canStand, heightAt, saveNow, readSave, dragon, trees, get paused(){return paused;}, get S(){return S;}, get D(){return D;}, useAct, buildAct, chopAct, swordAct, potionAct, setCam, next, night:{dayT, nightAmt, isNight, wellRested, SHADES, makeShade, goSleep, nightTick, DAY_LEN},
   stairs:{surfaceAt, myLevel, stairsTick}, jumpAct,
-  bow:{BOW_POWERS, bowEnc, bpOwned, forgeBowPower, fireArrow, bowOnHit},
+  bow:{BOW_POWERS, bowEnc, bpOwned, forgeBowPower, fireArrow, bowOnHit}, rmWin,
   build:{BM, openBag, closeBag, craft, RECIPES, bagCount, bagList, slotsUsed, addItem, toggleBuild, bmPlace, bmRemove, bmTick, builtUse, openChest, chestInv, moveStack, SACKS, _built, bmValid, bmSpot, pieceCols},
   mine:{applyGear, openArmor, curCave, pickAct, mineChestUse, inMine, mineCanStand, caveUpdate, mineLayout, MINE_X}, get gear(){return gear();} };
 })();
